@@ -1,6 +1,5 @@
 package io.github.some_example_name;
 
-// ---- LibGDX cơ bản cho một Screen ----
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
@@ -23,14 +22,12 @@ public class PlayScreen implements Screen {
     private OrthographicCamera camera;
     private Viewport viewport;
 
-    // SpriteBatch để vẽ texture
-    private SpriteBatch batch;
+    private SpriteBatch batch; // dùng để vẽ texture
 
-    // Tài nguyên game và HUD
     private Assets assets;
     private Hud hud;
 
-    // Vị trí và vật lý của bird
+    // Trạng thái và vật lý chim
     private float birdX = 220f;
     private float birdY = V_HEIGHT * 0.5f;
     private float birdRadius = 18f;
@@ -42,31 +39,27 @@ public class PlayScreen implements Screen {
     private float birdAngle = 0f;
     private float birdW = 34f, birdH = 24f;
 
-    private static final float MAX_TILT_UP = 25f; // ngước tối đa
-    private static final float MAX_TILT_DOWN = -60f; // cúi tối đa
-    private static final float TILT_LERP = 6f; // tốc độ tiến gần
+    private static final float MAX_TILT_UP = 25f; // góc ngước tối đa
+    private static final float MAX_TILT_DOWN = -60f; // góc cúi tối đa
+    private static final float TILT_LERP = 6f; // tốc độ làm mượt góc
 
     private static final boolean HARDER_COLLISION = true;
     private Polygon birdPoly;
 
-    private final Circle birdCircle = new Circle(); // hitbox bird
-    private float birdAnimTime = 0f; // thời gian cho animation bird
+    private final Circle birdCircle = new Circle(); // hitbox tròn
+    private float birdAnimTime = 0f; // bộ đếm animation
     
-    // Chiều cao lớp đất
-    private float groundY = 80f;
+    private float groundY = 80f; // chiều cao mặt đất
 
-    // Quản lý các cặp ống
     private PipeManager pipeManager;
 
-    // Điểm số hiện tại
     private int score = 0;
 
-    // Trạng thái game
     private enum State { READY, PLAYING, GAME_OVER }
     private State state = State.READY;
-    private float readyBlinkTime = 0f; // hiệu ứng lượn nhẹ khi chờ
+    private float readyBlinkTime = 0f; // thời gian hiển thị khi READY
 
-    // Constructor 
+    // Hàm khởi tạo
     public PlayScreen(MainGame game) {
         this.game = game;
 
@@ -76,7 +69,7 @@ public class PlayScreen implements Screen {
         viewport.apply(true);
         camera.position.set(V_WIDTH / 2f, V_HEIGHT / 2f, 0);
 
-        // Khởi tạo batch, assets, HUD
+        // Khởi tạo batch, nạp assets và HUD
         batch = new SpriteBatch();
 
         assets = new Assets();
@@ -94,7 +87,7 @@ public class PlayScreen implements Screen {
 
         hud = new Hud(assets);
 
-        // Khởi tạo PipeManager (có thể điều chỉnh độ khó)
+        // Khởi tạo PipeManager (cấu hình ống)
         pipeManager = new PipeManager(
             4,                     // Số cặp ống
             1100f,                // startX (bên phải màn)
@@ -106,13 +99,13 @@ public class PlayScreen implements Screen {
         );
     }
 
-    // Vòng lặp khung hình
+    // Vòng lặp render mỗi frame
     @Override
     public void render(float delta) {
-        // Xử lý input người chơi
+        // Xử lý input
         handleInput();
 
-        // Cập nhật trạng thái và vật lý
+        // Cập nhật vật lý và trạng thái
         if(state == State.PLAYING) {
             velocityY += gravity *delta;
             velocityY = MathUtils.clamp(velocityY, -900f, 550f);
@@ -126,7 +119,7 @@ public class PlayScreen implements Screen {
             birdAngle = MathUtils.clamp(MathUtils.lerp(birdAngle, target, lerpAmt),
                     MAX_TILT_DOWN, MAX_TILT_UP);
 
-            // Kiểm tra va chạm với mặt đất
+            // Kiểm tra chạm đất
             if(birdY - birdRadius < groundY) {
                 birdY = groundY + birdRadius;
                 velocityY = 0;
@@ -142,7 +135,7 @@ public class PlayScreen implements Screen {
             scoreWhenPassed();
             checkCollision();
         } else if(state == State.READY) {
-            // Bird lượn nhẹ khi chờ
+            // Bird lượn nhẹ khi ở trạng thái READY
             readyBlinkTime += delta;
             birdY = (V_HEIGHT * 0.55f) + (float)Math.sin(readyBlinkTime * 2f) * 6f;
             birdAngle = MathUtils.lerp(birdAngle, 0f, Math.min(1f, 3f * delta));
@@ -158,7 +151,7 @@ public class PlayScreen implements Screen {
 
         birdAnimTime += delta;
 
-        // Vẽ toàn bộ khung hình
+        // Vẽ khung hình
         Gdx.gl.glClearColor(0.07f, 0.50f, 0.55f, 1f); // màu nền sky
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
         camera.update();
@@ -168,7 +161,7 @@ public class PlayScreen implements Screen {
         batch.enableBlending();
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 
-        // Vẽ nền
+        // Vẽ nền (background)
         if(assets.bg != null) {
             batch.draw(assets.bg, 0, 0, V_WIDTH, V_HEIGHT);
         }
@@ -179,7 +172,7 @@ public class PlayScreen implements Screen {
             for (int i = 0; i < pipeManager.pipes.size; i++) {
                 PipePair p = pipeManager.pipes.get(i);
 
-                // Độ dày cap cố định theo bề rộng ống
+                // Tính chiều cao cap theo bề rộng ống
                 float capBase = assets.getCapHeightForWidth(p.width);
                 capBase = Math.max(1f, Math.round(capBase));
 
@@ -187,13 +180,13 @@ public class PlayScreen implements Screen {
                 float bottomCapH = Math.min(capBase, p.bottomRect.height);
                 float bottomBodyH = Math.max(0f, p.bottomRect.height - bottomCapH);
 
-                // body từ đất lên (khớp gradient với capUp)
+                // Vẽ thân ống dưới
                 if (bottomBodyH > 0f) {
                     batch.draw(assets.pipeBodyUp,
                             p.bottomRect.x, p.bottomRect.y,
                             p.bottomRect.width, bottomBodyH);
                 }
-                // cap ở ĐỈNH ống dưới
+                // Vẽ nắp (cap) ở đỉnh ống dưới
                 float bottomCapY = p.bottomRect.y + bottomBodyH;
                 batch.draw(assets.pipeCapUp,
                         p.bottomRect.x, bottomCapY,
@@ -203,12 +196,12 @@ public class PlayScreen implements Screen {
                 float topCapH = Math.min(capBase, p.topRect.height);
                 float topBodyH = Math.max(0f, p.topRect.height - topCapH);
 
-                // cap ở CHÂN ống trên (hướng xuống)
+                // Vẽ nắp (cap) ở chân ống trên
                 batch.draw(assets.pipeCapDown,
                         p.topRect.x, p.topRect.y,
                         p.topRect.width, topCapH);
 
-                // body phía trên cap (khớp gradient với capDown)
+                // Vẽ thân ống trên
                 if (topBodyH > 0f) {
                     float topBodyY = p.topRect.y + topCapH;
                     batch.draw(assets.pipeBodyDown,
@@ -218,7 +211,7 @@ public class PlayScreen implements Screen {
             }
         }
 
-        // Vẽ bird (animation hoặc fallback hình tròn)
+        // Vẽ chim (animation hoặc fallback)
         TextureRegion current = (assets.birdAnim != null)
                 ? assets.birdAnim.getKeyFrame(birdAnimTime, true)
                 : null;
@@ -227,14 +220,14 @@ public class PlayScreen implements Screen {
             float bw = current.getRegionWidth();
             float bh = current.getRegionHeight();
 
-            // Cập nhật kích thước & polygon nếu frame size thay đổi
+            // Cập nhật kích thước polygon nếu frame thay đổi
             if(bw != birdW || bh != birdH) {
                 birdW = bw; birdH = bh;
                 birdPoly.setVertices(new float[]{0, 0, birdW, 0, birdW, birdH, 0, birdH});
                 birdPoly.setOrigin(birdW/2f, birdH/2f);
             }
 
-            // Vẽ xoay quanh tâm
+            // Vẽ chim quay quanh tâm
             float drawX = birdX - bw / 2f;
             float drawY = birdY - bh / 2f;
             batch.draw(current, drawX, drawY, bw/2f, bh/2f, bw, bh, 1f, 1f, birdAngle);
@@ -274,15 +267,15 @@ public class PlayScreen implements Screen {
         batch.end();
     }
 
-    // Xử lý Input 
+    // Xử lý input
     private void handleInput() {
-        // Kiểm tra input từ bàn phím hoặc chuột
+        // Kiểm tra input (space / touch)
         boolean pressed = Gdx.input.isKeyJustPressed(Input.Keys.SPACE) || Gdx.input.justTouched();
 
         switch (state) {
             case READY:
                 if(pressed) {
-                    // Bắt đầu chơi: nhảy cú đầu tiên
+                    // Bắt đầu chơi: nhảy
                     state = State.PLAYING;
                     velocityY = jumpImpulse;
                     birdAngle = MAX_TILT_UP;
@@ -294,7 +287,7 @@ public class PlayScreen implements Screen {
 
             case PLAYING:
                 if(pressed) {
-                    // Mỗi lần nhấn trong khi đang chơi: bơm vận tốc dương để "đập cánh"
+                    // Nhảy khi đang chơi
                     velocityY = jumpImpulse;
                     birdAngle = MAX_TILT_UP;
                     if(assets.sFlap != null) assets.sFlap.play();
@@ -303,14 +296,14 @@ public class PlayScreen implements Screen {
 
             case GAME_OVER:
                 if(pressed) {
-                    // Nhấn để chơi lại
+                    // Nhấn để restart
                     resetGame();
                 }
                 break;
         }
     }
 
-    // Cộng điểm khi bird vượt qua ống
+    // Cộng điểm khi chim vượt qua ống
     private void scoreWhenPassed() {
         for(int i = 0; i < pipeManager.pipes.size; i++) {
             PipePair p = pipeManager.pipes.get(i);
@@ -326,10 +319,10 @@ public class PlayScreen implements Screen {
         }
     }
 
-    // Kiểm tra va chạm giữa bird và ống
+    // Kiểm tra va chạm giữa chim và ống
     private void checkCollision() {
         if (HARDER_COLLISION && birdPoly != null) {
-            // Va chạm polygon (chim xoay) với 2 hình chữ nhật của từng ống
+            // Va chạm polygon (chim xoay) với ống
             for (int i = 0; i < pipeManager.pipes.size; i++) {
                 PipePair p = pipeManager.pipes.get(i);
 
@@ -360,7 +353,7 @@ public class PlayScreen implements Screen {
                 }
             }
         } else {
-            // Giữ va chạm cũ bằng hình tròn (dễ hơn)
+            // Hoặc va chạm bằng hình tròn
             for (int i = 0; i < pipeManager.pipes.size; i++) {
                 PipePair p = pipeManager.pipes.get(i);
                 if (Intersector.overlaps(birdCircle, p.topRect) || Intersector.overlaps(birdCircle, p.bottomRect)) {
@@ -373,9 +366,8 @@ public class PlayScreen implements Screen {
         }
     }
 
-    // Reset Game 
+    // Reset game về trạng thái ban đầu
     private void resetGame() {
-        // Reset trạng thái game về ban đầu
         birdY = V_HEIGHT * 0.5f;
         birdAngle = 0f;
         velocityY = 0f;
@@ -392,19 +384,18 @@ public class PlayScreen implements Screen {
     // Bắt buộc có trong Screen
     @Override
     public void resize(int width, int height) {
-    // Cập nhật viewport khi thay đổi kích thước cửa sổ
-    viewport.update(width, height, true);
+        // Cập nhật viewport khi thay đổi kích thước cửa sổ
+        viewport.update(width, height, true);
     }
 
-    @Override public void show() {} // Gọi khi setScreen(this)
-    @Override public void hide() {} // Gọi khi chuyển sang screen khác
-    @Override public void pause() {} // Mobile: app tạm dừng
-    @Override public void resume() {} // Mobile: app quay lại
+    @Override public void show() {}    // Gọi khi setScreen(this)
+    @Override public void hide() {}    // Gọi khi chuyển sang screen khác
+    @Override public void pause() {}   // Mobile: app tạm dừng
+    @Override public void resume() {}  // Mobile: app quay lại
 
     @Override 
     public void dispose() {
-    // Giải phóng tài nguyên
-    if(batch != null) batch.dispose();
-    if(assets != null) assets.dispose();
+        if(batch != null) batch.dispose();
+        if(assets != null) assets.dispose();
     }
 }

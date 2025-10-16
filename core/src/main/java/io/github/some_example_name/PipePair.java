@@ -4,31 +4,22 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 
 public class PipePair {
-    // Hitbox của 2 ống
-    public Rectangle topRect = new Rectangle(); // Ống trên
-    public Rectangle bottomRect = new Rectangle(); // Ống dưới
+    // Hitbox của 2 ống (top = ống trên, bottom = ống dưới)
+    public Rectangle topRect = new Rectangle();
+    public Rectangle bottomRect = new Rectangle();
 
-    // Thông số hình học và chuyển động
-    public float x;      // Hoành độ chung của cặp ống
-    public float width;  // Bề rộng ống
-    public float gap;    // Khoảng trống giữa 2 ống
-    public float speed;  // Tốc độ di chuyển sang trái
+    // Hình học và chuyển động: vị trí x, bề rộng, gap, tốc độ
+    public float x;
+    public float width;
+    public float gap;
+    public float speed;
 
-    // Cờ cộng điểm cho mỗi cặp ống
+    // Cờ cộng điểm (true nếu đã cộng điểm cho cặp ống này)
     public boolean passed = false;
     
-    // Bối cảnh khung ảo
+    // Ngữ cảnh thế giới: chiều cao khung và chiều cao mặt đất
     private final float worldHeight;
     private final float groundY;
-
-    /**
-     * @param startX                vị trí x ban đầu của cặp ống (thường là bên phải màn hình)
-     * @param width                 bề rộng mỗi ống
-     * @param gap                   khoảng trống giữa 2 ống (độ khó)
-     * @param speed                 tốc độ chạy sang trái
-     * @param worldHeight           chiều cao khung ảo (V_HEIGHT)
-     * @param groundY               độ cao mặt đất (để ống dưới không đè mặt đất)
-     */
 
     public PipePair(float startX, float width, float gap, float speed, float worldHeight, float groundY) {
         this.x = startX;
@@ -38,16 +29,9 @@ public class PipePair {
         this.worldHeight = worldHeight;
         this.groundY = groundY;
 
-    // Khởi tạo vị trí lỗ hổng và chiều cao 2 ống
-    randomizeHeights();
+        // Khởi tạo vị trí lỗ hổng và kích thước 2 ống
+        randomizeHeights();
     }
-
-    /**
-     * Tạo lại "vị trí lỗ hổng" theo trục Y một cách ngẫu nhiên, rồi cập nhật topRect/bottomRect.
-     * Ý tưởng:
-     * - Chọn tọa độ Y của tâm lỗ hỏng (midY) trong vùng an toàn [groundY + gap*0.6, worldHeight - gap*0.6].
-     * - Từ midY và gap, suy ra chiều cao ống dưới & trên.
-     */
 
     public void randomizeHeights() {
         // Tâm lỗ hổng phải cách mặt đất và trần một khoảng an toàn
@@ -71,36 +55,23 @@ public class PipePair {
         passed = false;
     }
 
-    /**
-     * Cập nhật vị trí theo thời gian (delta giấy).
-     * - Giảm x theo speed -> ống chạy sang trái.
-     * - Đồng bộ lại x của 2 hitbox
-     */
-
+    // Cập nhật vị trí theo delta (dịch sang trái theo speed)
     public void update(float delta) {
-    x -= speed * delta;
-    topRect.x = x;
-    bottomRect.x = x;
+        x -= speed * delta;
+        topRect.x = x;
+        bottomRect.x = x;
     }
 
-    /**
-     * Đã ra khỏi màn hình trái chưa?
-     * true nếu cạnh phải của ống (x + width) < 0
-     */
-
+    // Trả về true nếu cặp ống đã ra khỏi mép trái (cạnh phải < 0)
     public boolean isOffset() {
-    return x + width < 0;
+        return x + width < 0;
     }
 
-    /**
-     * Đưa cặp ống này ra một x mới bên phải và random lại độ cao.
-     * Dùng khi tái sử dụng để tiết kiệm cấp phát.`
-     */
-
+    // Tái sử dụng: đặt lại x và random lại chiều cao
     public void recycleToRight(float newX) {
-    x = newX;
-    randomizeHeights();
-    topRect.x = x;
-    bottomRect.x = x;
+        x = newX;
+        randomizeHeights();
+        topRect.x = x;
+        bottomRect.x = x;
     }
 }

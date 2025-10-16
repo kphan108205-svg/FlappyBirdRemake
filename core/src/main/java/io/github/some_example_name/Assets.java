@@ -41,23 +41,23 @@ public class Assets {
     public Sound sScore;
     public Sound sHit;
 
-    // Các phần của pipe: cap và body
+    // Vùng cap/body của ống
     public TextureRegion pipeCapUp, pipeCapDown;
     public TextureRegion pipeBodyUp, pipeBodyDown;
 
-    // Tỉ lệ chiều cao cap/chiều rộng pipe
+    // Tỉ lệ cap (chiều cao / chiều rộng)
     private float capAspect = 0f;
 
-    public BitmapFont font; // Font dùng cho HUD và điểm số
+    public BitmapFont font; // Font cho HUD và điểm số
 
-    public TextureRegion[] birdFrames; // Các frame animation cho bird
-    public Animation<TextureRegion> birdAnim; // Animation vỗ cánh
+    public TextureRegion[] birdFrames; // Frame animation của bird
+    public Animation<TextureRegion> birdAnim; // Animation bird
 
     private boolean loaded = false;
 
-    /** Tải toàn bộ tài nguyên. Gọi đúng 1 lần khi khởi động PlayScreen */
+    // Tải tài nguyên (chạy 1 lần)
     public void load() {
-        if(loaded) return; // Đã load rồi thì không load lại
+        if(loaded) return;
 
         if (Gdx.files.internal(READY_PATH).exists()) {
             getReady = new Texture(READY_PATH);
@@ -69,7 +69,7 @@ public class Assets {
         bg = new Texture(BG_PATH);
         ground = new Texture(GROUND_PATH);
 
-        // Nạp 2 ảnh pipe top/bottom
+        // Tải texture ống (trên / dưới)
         pipeUp = new Texture(PIPE_TOP_PATH);
         pipeDown = new Texture(PIPE_BOTTOM_PATH);
         pipeUp.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
@@ -78,21 +78,21 @@ public class Assets {
         int wUp = pipeUp.getWidth(), hUp = pipeUp.getHeight();
         int wDn = pipeDown.getWidth(), hDn = pipeDown.getHeight();
 
-        // Bề dày cap trong ảnh (6–8% chiều cao thường đẹp)
+        // Tính chiều cao cap (px)
         int capPxUp = Math.max(6, Math.round(hUp * 0.07f));
         int capPxDn = Math.max(6, Math.round(hDn * 0.07f));
         capPxUp = Math.min(capPxUp, hUp - 1);
         capPxDn = Math.min(capPxDn, hDn - 1);
 
-        // Ảnh pipe hướng lên: cap ở trên cùng
+        // Ảnh ống hướng lên: cap ở trên
         pipeCapUp = new TextureRegion(pipeUp, 0, hUp - capPxUp, wUp, capPxUp);
         pipeBodyUp = new TextureRegion(pipeUp, 0, 0, wUp, hUp - capPxUp);
 
-        // Ảnh pipe hướng xuống: cap ở dưới cùng
+        // Ảnh ống hướng xuống: cap ở dưới
         pipeCapDown = new TextureRegion(pipeDown, 0, 0, wDn, capPxDn);
         pipeBodyDown = new TextureRegion(pipeDown, 0, capPxDn, wDn, hDn - capPxDn);
 
-        // Tỉ lệ H/W để suy ra chiều cao cap theo bề rộng ống khi vẽ
+        // Tỉ lệ cap để tính chiều cao khi vẽ
         capAspect = capPxUp / (float) wUp;
 
         Array<TextureRegion> frames = new Array<>();
@@ -109,7 +109,7 @@ public class Assets {
             frames.add(new TextureRegion(bird3));
         }
 
-        // Nếu không có frame nào thì không tạo animation, PlayScreen sẽ tự fallback sang vẽ hình tròn
+        // Nếu không có frame bird thì không tạo animation
         if (frames.size == 0) {
             Gdx.app.error("Assets", "Không tìm thấy bird1.png/bird2.png/bird3.png trong assets/");
             birdFrames = null;
@@ -120,15 +120,14 @@ public class Assets {
             birdAnim.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
         }
 
-        // Sound
+        // Tải âm thanh
         sFlap = Gdx.audio.newSound(Gdx.files.internal(FLAP_SFX));
         sScore = Gdx.audio.newSound(Gdx.files.internal(SCORE_SFX));
         sHit = Gdx.audio.newSound(Gdx.files.internal(HIT_SFX));
 
-        // Font
+        // Tải font
         FreeTypeFontGenerator gen = new FreeTypeFontGenerator(Gdx.files.internal("assets/04B_19__.TTF"));
-        FreeTypeFontGenerator.FreeTypeFontParameter p =
-            new FreeTypeFontGenerator.FreeTypeFontParameter();
+        FreeTypeFontGenerator.FreeTypeFontParameter p = new FreeTypeFontGenerator.FreeTypeFontParameter();
 
         p.size = 60;    
         p.color = Color.WHITE;
@@ -136,6 +135,7 @@ public class Assets {
         p.magFilter = Texture.TextureFilter.Linear;     
         p.minFilter = Texture.TextureFilter.Linear;
 
+        // Tạo texture 1x1 trắng (dùng cho debug/HUD)
         Pixmap pm = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         pm.setColor(Color.WHITE);
         pm.fill();
@@ -154,9 +154,9 @@ public class Assets {
     }
 
 
-    /** Giải phóng tài nguyên khi không dùng nữa */
+    // Giải phóng tài nguyên
     public void dispose() {
-        // Giải phóng các texture
+        // Giải phóng textures
         if (bird1 != null) { bird1.dispose(); bird1 = null; }
         if (bird2 != null) { bird2.dispose(); bird2 = null; }
         if (bird3 != null) { bird3.dispose(); bird3 = null; }
@@ -191,7 +191,7 @@ public class Assets {
             white1x1 = null;
         }
 
-        // Giải phóng các âm thanh
+        // Giải phóng âm thanh
         if(sFlap != null) {
             sFlap.dispose();
             sFlap = null;
@@ -217,7 +217,7 @@ public class Assets {
         Gdx.app.log("Assets", "Disposed all assets");
     }
 
-    // Tiện kiểm tra trong PlayScreen
+    // Kiểm tra đã load chưa
     public boolean isLoaded() {
         return loaded;
     }

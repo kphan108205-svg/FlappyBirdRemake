@@ -16,21 +16,21 @@ public class Hud {
     private int score = 0;
     private int bestScore = 0;
 
-    // Preferences để lưu bestScore vĩnh viễn
+    // Lưu điểm cao nhất
     private final Preferences prefs;
 
     public Hud(Assets assets) {
         this.assets = assets;
         this.font = assets.font;
-    this.font.getData().setScale(1f); // Scale mặc định cho font
+        this.font.getData().setScale(1f);
         this.font.setColor(Color.WHITE);
 
-    // Lấy preferences với key "flappy_prefs"
+        // Load preferences
         prefs = Gdx.app.getPreferences("flappy_prefs");
         bestScore = prefs.getInteger("bestScore", 0); // Mặc định = 0
     }
 
-    /** Cộng điểm + cập nhật bestScore */
+    // Thêm điểm và cập nhật điểm cao 
     public void addScore(int amount) {
         score += amount;
         if(score > bestScore) {
@@ -40,10 +40,8 @@ public class Hud {
         }
     }
 
-    /** Reset điểm khi restart game */
-    public void reset() {
-    score = 0;
-    }
+    // Đặt lại điểm 
+    public void reset() { score = 0; }
 
     public int getScore() { return score; }
     public int getBestScore() { return bestScore; }
@@ -86,9 +84,9 @@ public class Hud {
         font.getData().setScale(2f);
     }
 
-    /** Vẽ HUD (gọi trong PlayScreen.render sau khi vẽ game) */
+    // Vẽ HUD (gọi sau khi render game)
     public void render(SpriteBatch batch) {
-        // Vẽ điểm số hiện tại ở giữa trên màn hình
+        // Điểm hiện tại
         font.draw(
             batch,
             String.valueOf(score),
@@ -97,7 +95,7 @@ public class Hud {
             0, Align.center, false
         );
 
-        // Vẽ bestScore ở góc phải trên cùng
+        // Điểm cao nhất
         font.getData().setScale(0.5f);
         font.draw(
             batch,
@@ -107,10 +105,10 @@ public class Hud {
             0, Align.right, false
         );
 
-        font.getData().setScale(2f); // Trả lại scale mặc định cho score to
+        font.getData().setScale(2f);
     }
 
-    /** Cho phép set điểm hiện tại trực tiếp (dùng khi logic điểm nằm ở PlayScreen) */
+    // Thiết lập điểm (PlayScreen quản lý logic)
     public void setScore(int s) {
         this.score = s;
         if(score > bestScore) {
@@ -120,7 +118,7 @@ public class Hud {
         }
     }
 
-    /** Vẽ overlay READY */
+    // Vẽ màn READY
     public void renderReady(SpriteBatch batch) {
         if(assets.getReady != null) {
             float maxW = PlayScreen.V_WIDTH * 0.70f;
@@ -139,9 +137,8 @@ public class Hud {
         }
     }
 
-    /** Vẽ overlay GAME_OVER */
+    // Vẽ màn GAME OVER
     public void renderGameOver(SpriteBatch batch, int finalScore) {
-        // Vẽ overlay GAME OVER
         font.getData().setScale(0.5f);
         font.setColor(Color.RED);
         font.draw(batch, "GAME OVER",
