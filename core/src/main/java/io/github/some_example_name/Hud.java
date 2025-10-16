@@ -122,20 +122,21 @@ public class Hud {
 
     /** Vẽ overlay READY */
     public void renderReady(SpriteBatch batch) {
-        float baseScaleX = font.getData().scaleX;
-        float baseScaleY = font.getData().scaleY;
-        Color baseColor = new Color(font.getColor());
+        if(assets.getReady != null) {
+            float maxW = PlayScreen.V_WIDTH * 0.70f;
+            float scale = Math.min(1f, maxW / assets.getReady.getWidth());
+            float w = assets.getReady.getWidth() * scale;
+            float h = assets.getReady.getHeight() * scale;
 
-        // Vẽ overlay READY
-        font.getData().setScale(1f);
-        font.setColor(Color.GOLD);
-        font.draw(batch, "GET READY!",
-            PlayScreen.V_WIDTH / 2f,
-            PlayScreen.V_HEIGHT * 0.8f,
-            0, Align.center, false
-        );
-        font.getData().setScale(baseScaleX, baseScaleY);
-        font.setColor(baseColor);
+            float x = (PlayScreen.V_WIDTH - w) * 0.5f;
+            float y = PlayScreen.V_HEIGHT * 0.50f - h * 0.5f;
+
+            batch.draw(assets.getReady, x, y, w, h);
+        } else {
+            font.getData().setScale(2.2f);
+            font.draw(batch, "GET READY", PlayScreen.V_WIDTH / 2f - 120f, PlayScreen.V_HEIGHT * 0.65f);
+            font.getData().setScale(2f);
+        }
     }
 
     /** Vẽ overlay GAME_OVER */

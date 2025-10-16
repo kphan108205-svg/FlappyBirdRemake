@@ -20,6 +20,7 @@ public class Assets {
     public String GROUND_PATH = "ground.png";
     public String PIPE_TOP_PATH = "pipe_top.png";
     public String PIPE_BOTTOM_PATH = "pipe_bottom.png";
+    public String READY_PATH = "get_ready.png";
 
     public String FLAP_SFX = "sfx/flap.wav";
     public String SCORE_SFX = "sfx/score.wav";
@@ -33,6 +34,7 @@ public class Assets {
     public Texture ground;
     public Texture pipeUp;
     public Texture pipeDown;
+    public Texture getReady;
     public Texture white1x1;
 
     public Sound sFlap;
@@ -56,6 +58,13 @@ public class Assets {
     /** Tải toàn bộ tài nguyên. Gọi đúng 1 lần khi khởi động PlayScreen */
     public void load() {
         if(loaded) return; // Đã load rồi thì không load lại
+
+        if (Gdx.files.internal(READY_PATH).exists()) {
+            getReady = new Texture(READY_PATH);
+            getReady.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        } else {
+            Gdx.app.log("Assets", "get_ready.png not found" + READY_PATH);
+        }
         
         bg = new Texture(BG_PATH);
         ground = new Texture(GROUND_PATH);
@@ -170,6 +179,11 @@ public class Assets {
         if(pipeDown != null) {
             pipeDown.dispose();
             pipeDown = null;
+        }
+
+        if(getReady != null) {
+            getReady.dispose();
+            getReady = null;
         }
 
         if(white1x1 != null) {
