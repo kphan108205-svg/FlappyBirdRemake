@@ -20,6 +20,7 @@ public class Assets {
     private static final String PIPE_TOP_PATH = "pipe_top.png";
     private static final String PIPE_BOTTOM_PATH = "pipe_bottom.png";
     private static final String READY_PATH = "get_ready.png";
+    private static final String GAME_OVER_PATH = "game_over.png";
 
     private static final String FLAP_SFX = "sfx/flap.wav";
     private static final String SCORE_SFX = "sfx/score.wav";
@@ -32,6 +33,7 @@ public class Assets {
     public Texture bg, ground;
     public Texture pipeUp, pipeDown;
     public Texture getReady;
+    public Texture gameOver;
 
     // Sound
     public Sound sFlap, sScore, sHit;
@@ -62,6 +64,14 @@ public class Assets {
             getReady.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         } else {
             Gdx.app.log("Assets", "Not found: " + READY_PATH);
+        }
+
+        // GAME_OVER overlay
+        if (Gdx.files.internal(GAME_OVER_PATH).exists()) {
+            gameOver = new Texture(GAME_OVER_PATH);
+            gameOver.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        } else {
+            Gdx.app.log("Assets", "Not found: " + GAME_OVER_PATH);
         }
 
         // Bg/Ground
@@ -175,54 +185,26 @@ public class Assets {
         if (bird3 != null) { bird3.dispose(); bird3 = null; }
 
         // Background and ground
-        if (bg != null) {
-            bg.dispose();
-            bg = null;
-        }
-        
-        if (ground != null) {
-            ground.dispose();
-            ground = null;
-        }
+        if (bg != null) { bg.dispose(); bg = null; }
+        if (ground != null) { ground.dispose(); ground = null; }
 
         // Pipes
-        if (pipeUp != null) {
-            pipeUp.dispose();
-            pipeUp = null;
-        }
-
-        if (pipeDown != null) {
-            pipeDown.dispose();
-            pipeDown = null;
-        }
+        if (pipeUp != null) { pipeUp.dispose(); pipeUp = null; }
+        if (pipeDown != null) { pipeDown.dispose(); pipeDown = null; }
 
         // Ready overlay
-        if (getReady != null) {
-            getReady.dispose();
-            getReady = null;
-        }
+        if (getReady != null) { getReady.dispose(); getReady = null; }
+
+        // Game_over overlay
+        if(gameOver != null) { gameOver.dispose(); gameOver = null; }
 
         // Sound
-        if (sFlap != null) {
-            sFlap.dispose();
-            sFlap = null;
-        }
-
-        if(sScore != null) {
-            sScore.dispose();
-            sScore = null;
-        }
-
-        if(sHit != null) {
-            sHit.dispose();
-            sHit = null;
-        }
+        if (sFlap != null) { sFlap.dispose(); sFlap = null; }
+        if (sScore != null) { sScore.dispose(); sScore = null; }
+        if (sHit != null) { sHit.dispose(); sHit = null; }
     
         // Font
-        if(font != null) {
-            font.dispose();
-            font = null;
-        }
+        if (font != null) { font.dispose(); font = null; }
 
         loaded = false;
         Gdx.app.log("Assets", "Disposed all assets");

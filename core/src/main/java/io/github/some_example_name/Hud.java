@@ -87,25 +87,37 @@ public class Hud {
         } else {
             drawOutlinedWithScale(batch,
                                 "GET READY",
-                                PlayScreen.V_WIDTH * 0.5f - 120f,
-                                PlayScreen.V_HEIGHT * 0.65f,
-                                2.2f,
-                                Align.left);
+                                PlayScreen.V_WIDTH * 0.5f,
+                                PlayScreen.V_HEIGHT * 0.70f,
+                                1.5f,
+                                Align.center);
         }
     }
 
     /** Vẽ GAME_OVER */
     public void renderGameOver(SpriteBatch batch, int finalScore) {
-        Color saved = new Color(font.getColor());
-        font.setColor(Color.RED);
-        drawOutlinedWithScale(batch,
-                            "GAME OVER",
-                            PlayScreen.V_WIDTH * 0.5f,
-                            PlayScreen.V_HEIGHT * 0.64f,
-                            0.5f,
-                            Align.center);
-        font.setColor(saved);
-        font.setColor(Color.WHITE);
+        if (assets.gameOver != null) {
+            float maxW = PlayScreen.V_WIDTH * 0.80f;
+            float scale = Math.min(1f, maxW / assets.gameOver.getWidth());
+            float w = assets.gameOver.getWidth() * scale;
+            float h = assets.gameOver.getHeight() * scale;
+
+            float x = (PlayScreen.V_WIDTH - w) * 0.5f;
+            float y = PlayScreen.V_HEIGHT * 0.64f - h * 0.5f;
+
+            batch.draw(assets.gameOver, x, y, w, h);
+        } else {
+            Color saved = new Color(font.getColor());
+            font.setColor(Color.RED);
+            drawOutlinedWithScale(batch, 
+                                "GAME OVER",
+                                PlayScreen.V_WIDTH * 0.5f,
+                                PlayScreen.V_HEIGHT * 0.64f,
+                                1f,
+                                Align.center);
+            font.setColor(saved);
+        }
+        
         drawOutlinedWithScale(batch,
                             "SCORE: " + finalScore + "  |  BEST: " + bestScore,
                             PlayScreen.V_WIDTH * 0.5f,
