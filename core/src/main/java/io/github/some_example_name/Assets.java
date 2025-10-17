@@ -3,98 +3,116 @@ package io.github.some_example_name;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.utils.Array;
-import com.badlogic.gdx.graphics.g2d.Animation;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
+import com.badlogic.gdx.graphics.g2d.Animation;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
 public class Assets {
-    // Đường dẫn các file tài nguyên
-    public String BIRD1_PATH = "bird1.png";
-    public String BIRD2_PATH = "bird2.png";
-    public String BIRD3_PATH = "bird3.png";
-    public String BG_PATH = "bg.png";
-    public String GROUND_PATH = "ground.png";
-    public String PIPE_TOP_PATH = "pipe_top.png";
-    public String PIPE_BOTTOM_PATH = "pipe_bottom.png";
-    public String READY_PATH = "get_ready.png";
+    // Đường dãn tài nguyên
+    private static final String BIRD1_PATH = "bird1.png";
+    private static final String BIRD2_PATH = "bird2.png";
+    private static final String BIRD3_PATH = "bird3.png";
+    private static final String BG_PATH = "bg.png";
+    private static final String GROUND_PATH = "ground.png";
+    private static final String PIPE_TOP_PATH = "pipe_top.png";
+    private static final String PIPE_BOTTOM_PATH = "pipe_bottom.png";
+    private static final String READY_PATH = "get_ready.png";
 
-    public String FLAP_SFX = "sfx/flap.wav";
-    public String SCORE_SFX = "sfx/score.wav";
-    public String HIT_SFX = "sfx/hit.wav";
+    private static final String FLAP_SFX = "sfx/flap.wav";
+    private static final String SCORE_SFX = "sfx/score.wav";
+    private static final String HIT_SFX = "sfx/hit.wav";
+
+    private static final String FONT_TTF = "04B_19__.TTF";
 
     // Texture
-    public Texture bird1;
-    public Texture bird2;
-    public Texture bird3;
-    public Texture bg;
-    public Texture ground;
-    public Texture pipeUp;
-    public Texture pipeDown;
+    public Texture bird1, bird2, bird3;
+    public Texture bg, ground;
+    public Texture pipeUp, pipeDown;
     public Texture getReady;
-    public Texture white1x1;
 
-    public Sound sFlap;
-    public Sound sScore;
-    public Sound sHit;
+    // Sound
+    public Sound sFlap, sScore, sHit;
 
-    // Vùng cap/body của ống
+    // Regions vẽ "cap", "body" của ống
     public TextureRegion pipeCapUp, pipeCapDown;
     public TextureRegion pipeBodyUp, pipeBodyDown;
 
     // Tỉ lệ cap (chiều cao / chiều rộng)
     private float capAspect = 0f;
 
-    public BitmapFont font; // Font cho HUD và điểm số
+    // HUD
+    public BitmapFont font;
 
-    public TextureRegion[] birdFrames; // Frame animation của bird
-    public Animation<TextureRegion> birdAnim; // Animation bird
+    // Bird Animation
+    public TextureRegion[] birdFrames;
+    public Animation<TextureRegion> birdAnim;
 
     private boolean loaded = false;
 
-    // Tải tài nguyên (chạy 1 lần)
+    /** Nạp tài nguyên */
     public void load() {
-        if(loaded) return;
+        if (loaded) return;
 
+        // READY overlay
         if (Gdx.files.internal(READY_PATH).exists()) {
             getReady = new Texture(READY_PATH);
             getReady.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         } else {
-            Gdx.app.log("Assets", "get_ready.png not found" + READY_PATH);
+            Gdx.app.log("Assets", "Not found: " + READY_PATH);
         }
-        
-        bg = new Texture(BG_PATH);
-        ground = new Texture(GROUND_PATH);
 
-        // Tải texture ống (trên / dưới)
-        pipeUp = new Texture(PIPE_TOP_PATH);
-        pipeDown = new Texture(PIPE_BOTTOM_PATH);
-        pipeUp.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-        pipeDown.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        // Bg/Ground
+        if (Gdx.files.internal(BG_PATH).exists()) {
+            bg = new Texture(BG_PATH);
+            bg.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        } else {
+            Gdx.app.log("Assets", "Not found: " + BG_PATH);
+        }
 
-        int wUp = pipeUp.getWidth(), hUp = pipeUp.getHeight();
-        int wDn = pipeDown.getWidth(), hDn = pipeDown.getHeight();
+        if (Gdx.files.internal(GROUND_PATH).exists()) {
+            ground = new Texture(GROUND_PATH);
+            ground.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        } else {
+            Gdx.app.log("Assets", "Not found: " + GROUND_PATH);
+        }
 
-        // Tính chiều cao cap (px)
-        int capPxUp = Math.max(6, Math.round(hUp * 0.07f));
-        int capPxDn = Math.max(6, Math.round(hDn * 0.07f));
-        capPxUp = Math.min(capPxUp, hUp - 1);
-        capPxDn = Math.min(capPxDn, hDn - 1);
+        // Pipe
+        if (Gdx.files.internal(PIPE_TOP_PATH).exists()) {
+            pipeUp = new Texture(PIPE_TOP_PATH);
+            pipeUp.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        } else {
+            Gdx.app.error("Assets", "Not found: " + PIPE_TOP_PATH);
+        }
 
-        // Ảnh ống hướng lên: cap ở trên
-        pipeCapUp = new TextureRegion(pipeUp, 0, hUp - capPxUp, wUp, capPxUp);
-        pipeBodyUp = new TextureRegion(pipeUp, 0, 0, wUp, hUp - capPxUp);
+        if (Gdx.files.internal(PIPE_BOTTOM_PATH).exists()) {
+            pipeDown = new Texture(PIPE_BOTTOM_PATH);
+            pipeDown.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        } else {
+            Gdx.app.error("Assets", "Not found: " + PIPE_BOTTOM_PATH);
+        }
 
-        // Ảnh ống hướng xuống: cap ở dưới
-        pipeCapDown = new TextureRegion(pipeDown, 0, 0, wDn, capPxDn);
-        pipeBodyDown = new TextureRegion(pipeDown, 0, capPxDn, wDn, hDn - capPxDn);
+        if (pipeUp != null && pipeDown != null) {
+            final int wUp = pipeUp.getWidth(), hUp = pipeUp.getHeight(); 
+            final int wDn = pipeDown.getWidth(), hDn = pipeDown.getHeight();
 
-        // Tỉ lệ cap để tính chiều cao khi vẽ
-        capAspect = capPxUp / (float) wUp;
+            int capPxUp = Math.max(6, Math.round(hUp * 0.07f));
+            int capPxDn = Math.max(6, Math.round(hDn * 0.07f));
+            capPxUp = Math.min(capPxUp, hUp - 1);
+            capPxDn = Math.min(capPxDn, hDn - 1);
 
+            pipeCapUp = new TextureRegion(pipeUp, 0, hUp - capPxUp, wUp, capPxUp);
+            pipeBodyUp = new TextureRegion(pipeUp, 0, 0, wUp, hUp - capPxUp);
+
+            pipeCapDown = new TextureRegion(pipeDown, 0, 0, wDn, capPxDn);
+            pipeBodyDown = new TextureRegion(pipeDown, 0, capPxDn, wDn, hDn - capPxDn);
+
+            capAspect = (wUp > 0) ? (capPxUp / (float) wUp) : 0f;
+        }
+
+        // Bird frame
         Array<TextureRegion> frames = new Array<>();
         if (Gdx.files.internal(BIRD1_PATH).exists()) {
             bird1 = new Texture(BIRD1_PATH);
@@ -109,9 +127,8 @@ public class Assets {
             frames.add(new TextureRegion(bird3));
         }
 
-        // Nếu không có frame bird thì không tạo animation
         if (frames.size == 0) {
-            Gdx.app.error("Assets", "Không tìm thấy bird1.png/bird2.png/bird3.png trong assets/");
+            Gdx.app.error("Assets", "Not found: bird1.png/bird2.png/bird3.png");
             birdFrames = null;
             birdAnim = null;
         } else {
@@ -120,79 +137,73 @@ public class Assets {
             birdAnim.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
         }
 
-        // Tải âm thanh
-        sFlap = Gdx.audio.newSound(Gdx.files.internal(FLAP_SFX));
-        sScore = Gdx.audio.newSound(Gdx.files.internal(SCORE_SFX));
-        sHit = Gdx.audio.newSound(Gdx.files.internal(HIT_SFX));
+        // Sound
+        try { sFlap = Gdx.audio.newSound(Gdx.files.internal(FLAP_SFX)); } catch (Exception e) { Gdx.app.error("Assets", "Not found: " + FLAP_SFX); }
+        try { sScore = Gdx.audio.newSound(Gdx.files.internal(SCORE_SFX)); } catch (Exception e)  {Gdx.app.error("Assets", "Not found: " + SCORE_SFX);}
+        try { sHit = Gdx.audio.newSound(Gdx.files.internal(HIT_SFX)); } catch (Exception e) { Gdx.app.error("Assets", "Not found: " + HIT_SFX); }
 
-        // Tải font
-        FreeTypeFontGenerator gen = new FreeTypeFontGenerator(Gdx.files.internal("assets/04B_19__.TTF"));
-        FreeTypeFontGenerator.FreeTypeFontParameter p = new FreeTypeFontGenerator.FreeTypeFontParameter();
-
-        p.size = 60;    
-        p.color = Color.WHITE;
-        p.characters = FreeTypeFontGenerator.DEFAULT_CHARS;  
-        p.magFilter = Texture.TextureFilter.Linear;     
-        p.minFilter = Texture.TextureFilter.Linear;
-
-        // Tạo texture 1x1 trắng (dùng cho debug/HUD)
-        Pixmap pm = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
-        pm.setColor(Color.WHITE);
-        pm.fill();
-        white1x1 = new Texture(pm);
-        pm.dispose();
-
-        font = gen.generateFont(p);
-        gen.dispose();
+        // Font
+        if (Gdx.files.internal(FONT_TTF).exists()) {
+            FreeTypeFontGenerator gen = new FreeTypeFontGenerator(Gdx.files.internal(FONT_TTF));
+            FreeTypeFontGenerator.FreeTypeFontParameter p = new FreeTypeFontGenerator.FreeTypeFontParameter();
+            p.size = 60;
+            p.color = Color.WHITE;
+            p.magFilter = Texture.TextureFilter.Linear;
+            p.minFilter = Texture.TextureFilter.Linear;
+            font = gen.generateFont(p);
+            gen.dispose();
+        } else {
+            Gdx.app.log("Assets", "TTF not found");
+            font = new BitmapFont();
+        }
 
         loaded = true;
-        Gdx.app.log("Assets", "Loaded textures and sounds successfully");
+        Gdx.app.log("Assets", "Loaded textures, sounds and font");
     }
 
+    /** Trả về chiều cao "cap" theo bề rộng ống, giữ tỉ lệ texture */
     public float getCapHeightForWidth(float pipeWorldWidth) {
-        return Math.max(1f, capAspect * pipeWorldWidth);
+        return (capAspect > 0f) ? Math.max(1f, capAspect * pipeWorldWidth) : 1f;
     }
 
 
-    // Giải phóng tài nguyên
+    /** Giải phóng tài nguyên khi thoát game */
     public void dispose() {
-        // Giải phóng textures
+        // Bird texture
         if (bird1 != null) { bird1.dispose(); bird1 = null; }
         if (bird2 != null) { bird2.dispose(); bird2 = null; }
         if (bird3 != null) { bird3.dispose(); bird3 = null; }
 
-        if(bg != null) {
+        // Background and ground
+        if (bg != null) {
             bg.dispose();
             bg = null;
         }
         
-        if(ground != null) {
+        if (ground != null) {
             ground.dispose();
             ground = null;
         }
 
-        if(pipeUp != null) {
+        // Pipes
+        if (pipeUp != null) {
             pipeUp.dispose();
             pipeUp = null;
         }
 
-        if(pipeDown != null) {
+        if (pipeDown != null) {
             pipeDown.dispose();
             pipeDown = null;
         }
 
-        if(getReady != null) {
+        // Ready overlay
+        if (getReady != null) {
             getReady.dispose();
             getReady = null;
         }
 
-        if(white1x1 != null) {
-            white1x1.dispose();
-            white1x1 = null;
-        }
-
-        // Giải phóng âm thanh
-        if(sFlap != null) {
+        // Sound
+        if (sFlap != null) {
             sFlap.dispose();
             sFlap = null;
         }
@@ -207,7 +218,7 @@ public class Assets {
             sHit = null;
         }
     
-        // Giải phóng font
+        // Font
         if(font != null) {
             font.dispose();
             font = null;
@@ -217,7 +228,7 @@ public class Assets {
         Gdx.app.log("Assets", "Disposed all assets");
     }
 
-    // Kiểm tra đã load chưa
+    /** Kiểm tra đã nạp tài nguyên chưa */
     public boolean isLoaded() {
         return loaded;
     }
