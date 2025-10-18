@@ -12,6 +12,7 @@ import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
@@ -53,6 +54,24 @@ public class PlayScreen implements Screen {
     private final Polygon tmpPolyTop = new Polygon(new float[8]);       // Polygon tạm cho ống trên
 
     private float birdAnimTime = 0f; // Bộ đếm animation
+
+    // Background
+    private Texture currentBg;
+    private Texture nextBg;
+
+    private boolean bgTileable = true;
+    private float bgParallaxRatio = 0.25f;
+
+    private float bgX1 = 0f, bgX2 = V_WIDTH;
+
+    private boolean fading = false;
+    private float fadeT = 0f;
+    private float fadeDuration = 1.5f;
+
+    private final int FADE_STEP = 15;
+    private int nextFadeScore = FADE_STEP;
+
+    private final float FALLBACK_PIPE_SPEED = 240f;
     
     // Pipes & Ground
     private final float groundY = 80f; // Chiều cao mặt đất
@@ -88,6 +107,25 @@ public class PlayScreen implements Screen {
 
         // HUD
         hud = new Hud(assets); 
+
+        // Chọn nền ban đầu (random 1 trong 2 nếu có đầy đủ)
+        if (assets.bgDay != null && assets.bgNight != null) {
+            if (MathUtils.randomBoolean()) {
+                currentBg = assets.bgDay;
+                nextBg = assets.bgNight;
+            } else {
+                currentBg = assets.bgNight;
+                nextBg = assets.bgDay;
+            }
+        }
+
+        // Reset scroll & fade & mốc điểm
+        bgX1 = 0f;
+        bgX2 = V_WIDTH;
+        fading = false;
+        fadeT = 0f;
+        nextFadeScore = FADE_STEP; // bắt đầu chờ mốc 15
+
 
         // Chim: lấy kích thước từ frame đầu tiên nếu có animation
         if (assets.birdFrames != null && assets.birdFrames.length > 0) {
@@ -173,6 +211,35 @@ public class PlayScreen implements Screen {
             birdCircle.set(birdX, birdY, birdRadius);
             pipeManager.update(delta);
 
+            // Background
+            int scoreNow = getCurrentScore();
+            if (!fading && scoreNow >= nextFadeScore) {
+                fading = true;
+                fadeT = 0f;
+                nextFadeScore += FADE_STEP;
+            }
+
+            if (fading) {
+                fadeT += delta / fadeDuration;
+                if (fadeT >= 1f) {
+                    fadeT = 1f;
+                    Texture tmp = currentBg;
+                    currentBg = nextBg;
+                    nextBg = tmp;
+                    fading = false;
+                }
+            }
+
+            if (bgTileable) {
+                float parallaxSpeed = getPipeSpeed() * bgParallaxRatio;
+                bgX1 -= parallaxSpeed * delta;
+                bgX2 -= parallaxSpeed * delta;
+
+                final float w = V_WIDTH;
+                if (bgX1 + w <= 0f) bgX1 = bgX2 + w;
+                if (bgX2 + w <= 0f) bgX2 = bgX1 + w;
+            }
+
             // Ground scroll
             float s = 240f;
             if (pipeManager != null && pipeManager.pipes.size > 0) {
@@ -219,8 +286,25 @@ public class PlayScreen implements Screen {
         batch.enableBlending();
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 
-        // Bg
-        if(assets.bg != null) { batch.draw(assets.bg, 0, 0, V_WIDTH, V_HEIGHT); }
+        // Background
+        batch.setColor(1, 1, 1, 1);
+        if (bgTileable) {
+            batch.draw(currentBg, bgX1, 0f, V_WIDTH, V_HEIGHT);
+            batch.draw(currentBg, bgX2, 0f,  V_WIDTH, V_HEIGHT);
+        } else {
+            batch.draw(currentBg, 0f, 0f, V_WIDTH, V_HEIGHT);
+        }
+
+        if (fading) {
+            batch.setColor(1, 1, 1, fadeT);
+            if (bgTileable) {
+                batch.draw(nextBg, bgX1, 0f, V_WIDTH, V_HEIGHT);
+                batch.draw(nextBg, bgX2, 0f, V_WIDTH, V_HEIGHT);
+            } else {
+                batch.draw(nextBg, 0f, 0f, V_WIDTH, V_HEIGHT);
+            }
+            batch.setColor(1, 1, 1, 1);
+        }
 
         // Title
         if (state == State.TITLE) {
@@ -258,6 +342,8 @@ public class PlayScreen implements Screen {
             batch.end();
             return;
         }
+
+        
 
         // Ground
         if (assets.ground != null) {
@@ -410,6 +496,20 @@ public class PlayScreen implements Screen {
             hud.setScore(0);
         }
         pipeManager.reset(1100f);
+
+        if (assets.bgDay != null && assets.bgNight != null) {
+            if (MathUtils.randomBoolean()) {
+                currentBg = assets.bgDay;
+                nextBg = assets.bgNight;
+            } else {
+                currentBg = assets.bgNight;
+                nextBg = assets.bgDay;
+            }
+        }
+
+        bgX1 = 0f; bgX2 = V_WIDTH;
+        fading = false; fadeT = 0f;
+        nextFadeScore = FADE_STEP;
     }
 
     /** Vẽ toàn bộ ống (cap & body) theo rectangles từ PipeManager */
@@ -474,6 +574,17 @@ public class PlayScreen implements Screen {
             birdPoly.setPosition(drawX, drawY);
             birdPoly.setRotation(birdAngle);
         }
+    }
+
+    private float getPipeSpeed() {
+        if (pipeManager != null && pipeManager.pipes.size > 0) {
+            return pipeManager.pipes.get(0).speed;
+        }
+        return FALLBACK_PIPE_SPEED;
+    }
+
+    private int getCurrentScore() {
+        return (pipeManager != null) ? hud.getScore() : 0;
     }
 
     @Override public void resize(int width, int height) { viewport.update(width, height, true); }

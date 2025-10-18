@@ -15,7 +15,8 @@ public class Assets {
     private static final String BIRD1_PATH = "bird1.png";
     private static final String BIRD2_PATH = "bird2.png";
     private static final String BIRD3_PATH = "bird3.png";
-    private static final String BG_PATH = "bg.png";
+    private static final String BG_DAY_PATH = "bg_day.png";
+    private static final String BG_NIGHT_PATH = "bg_night.png";
     private static final String GROUND_PATH = "ground.png";
     private static final String PIPE_TOP_PATH = "pipe_top.png";
     private static final String PIPE_BOTTOM_PATH = "pipe_bottom.png";
@@ -32,7 +33,7 @@ public class Assets {
 
     // Texture
     public Texture bird1, bird2, bird3;
-    public Texture bg, ground;
+    public Texture bgDay, bgNight, ground;
     public Texture pipeUp, pipeDown;
     public Texture getReady, gameOver;
     public Texture titleLogo, btnPlay;
@@ -91,11 +92,18 @@ public class Assets {
         }
 
         // Bg/Ground
-        if (Gdx.files.internal(BG_PATH).exists()) {
-            bg = new Texture(BG_PATH);
-            bg.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        if (Gdx.files.internal(BG_DAY_PATH).exists()) {
+            bgDay = new Texture(BG_DAY_PATH);
+            bgDay.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         } else {
-            Gdx.app.log("Assets", "Not found: " + BG_PATH);
+            Gdx.app.log("Assets", "Not found: " + BG_DAY_PATH);
+        }
+
+        if (Gdx.files.internal(BG_NIGHT_PATH).exists()) {
+            bgNight = new Texture(BG_NIGHT_PATH);
+            bgNight.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        } else {
+            Gdx.app.log("Assets", "Not found: " + BG_NIGHT_PATH);
         }
 
         if (Gdx.files.internal(GROUND_PATH).exists()) {
@@ -201,7 +209,8 @@ public class Assets {
         if (bird3 != null) { bird3.dispose(); bird3 = null; }
 
         // Background/Ground
-        if (bg != null) { bg.dispose(); bg = null; }
+        if (bgDay != null) { bgDay.dispose(); bgDay = null; }
+        if (bgNight != null) { bgNight.dispose(); bgNight = null; }
         if (ground != null) { ground.dispose(); ground = null; }
 
         // Pipes
