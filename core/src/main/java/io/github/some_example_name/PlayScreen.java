@@ -56,6 +56,8 @@ public class PlayScreen implements Screen {
     
     // Pipes & Ground
     private final float groundY = 80f; // Chiều cao mặt đất
+    private float groundX1 = 0f;
+    private float groundX2 = V_WIDTH;
     private final PipeManager pipeManager;
 
     // Title UI
@@ -94,6 +96,10 @@ public class PlayScreen implements Screen {
             birdH = fr.getRegionHeight();
             birdRadius = Math.min(birdW, birdH) * 0.45f; 
         }
+
+        // Ground
+        groundX1 = 0f;
+        groundX2 = V_WIDTH;
 
         // Polygon "hộp xoay" cho chim
         birdPoly = new Polygon(new float[]{0, 0, birdW, 0, birdW, birdH, 0, birdH});
@@ -157,9 +163,28 @@ public class PlayScreen implements Screen {
                 if(assets.sHit != null) assets.sHit.play();
             }
 
+            // Chạm trần viewport => ép vào trần
+            if(birdY + birdRadius > V_HEIGHT) {
+                birdY = V_HEIGHT - birdRadius;
+                if(velocityY > 0) velocityY = 0f;
+            }
+
             // Cập nhật hitbox và ống
             birdCircle.set(birdX, birdY, birdRadius);
             pipeManager.update(delta);
+
+            // Ground scroll
+            float s = 240f;
+            if (pipeManager != null && pipeManager.pipes.size > 0) {
+                s = pipeManager.pipes.get(0).speed;
+            }
+
+            groundX1 -= s * delta;
+            groundX2 -= s * delta;
+
+            final float w = V_WIDTH;
+            if (groundX1 + w <= 0f) groundX1 = groundX2 + w;
+            if (groundX2 + w <= 0f) groundX2 = groundX1 + w;
 
             // Điểm và va chạm
             scoreWhenPassed();
@@ -235,7 +260,14 @@ public class PlayScreen implements Screen {
         }
 
         // Ground
-        if (assets.ground != null) { batch.draw(assets.ground, 0, 0, V_WIDTH, groundY); } 
+        if (assets.ground != null) {
+            if (state == State.PLAYING || state == State.GAME_OVER) {
+                batch.draw(assets.ground, groundX1, 0f, V_WIDTH, groundY);
+                batch.draw(assets.ground, groundX2, 0f, V_WIDTH, groundY);
+            } else {
+                batch.draw(assets.ground, 0f, 0f, V_WIDTH, groundY);
+            }
+        }
 
         // Pipes
         drawPipes();
@@ -368,6 +400,9 @@ public class PlayScreen implements Screen {
 
         state = State.READY;
         readyBlinkTime = 0f;
+
+        groundX1 = 0f;
+        groundX2 = V_WIDTH;
 
         score = 0;
         if(hud != null) {
