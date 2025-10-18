@@ -21,6 +21,8 @@ public class Assets {
     private static final String PIPE_BOTTOM_PATH = "pipe_bottom.png";
     private static final String READY_PATH = "get_ready.png";
     private static final String GAME_OVER_PATH = "game_over.png";
+    private static final String TITlE_LOGO_PATH = "flappy_bird.png";
+    private static final String PLAY_BTN_PATH = "btn_play.png";
 
     private static final String FLAP_SFX = "sfx/flap.wav";
     private static final String SCORE_SFX = "sfx/score.wav";
@@ -32,13 +34,13 @@ public class Assets {
     public Texture bird1, bird2, bird3;
     public Texture bg, ground;
     public Texture pipeUp, pipeDown;
-    public Texture getReady;
-    public Texture gameOver;
+    public Texture getReady, gameOver;
+    public Texture titleLogo, btnPlay;
 
     // Sound
     public Sound sFlap, sScore, sHit;
 
-    // Regions vẽ "cap", "body" của ống
+    // Regions
     public TextureRegion pipeCapUp, pipeCapDown;
     public TextureRegion pipeBodyUp, pipeBodyDown;
 
@@ -52,13 +54,14 @@ public class Assets {
     public TextureRegion[] birdFrames;
     public Animation<TextureRegion> birdAnim;
 
+    // Flag
     private boolean loaded = false;
 
     /** Nạp tài nguyên */
     public void load() {
         if (loaded) return;
 
-        // READY overlay
+        // Overlays/UI
         if (Gdx.files.internal(READY_PATH).exists()) {
             getReady = new Texture(READY_PATH);
             getReady.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
@@ -66,12 +69,25 @@ public class Assets {
             Gdx.app.log("Assets", "Not found: " + READY_PATH);
         }
 
-        // GAME_OVER overlay
         if (Gdx.files.internal(GAME_OVER_PATH).exists()) {
             gameOver = new Texture(GAME_OVER_PATH);
             gameOver.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         } else {
             Gdx.app.log("Assets", "Not found: " + GAME_OVER_PATH);
+        }
+
+        if (Gdx.files.internal(PLAY_BTN_PATH).exists()) {
+            btnPlay = new Texture(PLAY_BTN_PATH);
+            btnPlay.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        } else {
+            Gdx.app.log("Assets", "Not found: " + PLAY_BTN_PATH);
+        }
+
+        if (Gdx.files.internal(TITlE_LOGO_PATH).exists()) {
+            titleLogo = new Texture(TITlE_LOGO_PATH);
+            titleLogo.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        } else {
+            Gdx.app.log("Assets", "Not found: " + TITlE_LOGO_PATH);
         }
 
         // Bg/Ground
@@ -184,7 +200,7 @@ public class Assets {
         if (bird2 != null) { bird2.dispose(); bird2 = null; }
         if (bird3 != null) { bird3.dispose(); bird3 = null; }
 
-        // Background and ground
+        // Background/Ground
         if (bg != null) { bg.dispose(); bg = null; }
         if (ground != null) { ground.dispose(); ground = null; }
 
@@ -192,11 +208,11 @@ public class Assets {
         if (pipeUp != null) { pipeUp.dispose(); pipeUp = null; }
         if (pipeDown != null) { pipeDown.dispose(); pipeDown = null; }
 
-        // Ready overlay
+        // Overlays/UI
         if (getReady != null) { getReady.dispose(); getReady = null; }
-
-        // Game_over overlay
         if(gameOver != null) { gameOver.dispose(); gameOver = null; }
+        if (btnPlay != null) { btnPlay.dispose(); btnPlay = null; }
+        if (titleLogo != null) { titleLogo.dispose(); titleLogo = null; }
 
         // Sound
         if (sFlap != null) { sFlap.dispose(); sFlap = null; }

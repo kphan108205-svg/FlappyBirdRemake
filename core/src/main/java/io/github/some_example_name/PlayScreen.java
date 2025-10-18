@@ -3,6 +3,7 @@ package io.github.some_example_name;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Circle;
 import com.badlogic.gdx.math.Intersector;
 import com.badlogic.gdx.math.MathUtils;
@@ -57,10 +58,14 @@ public class PlayScreen implements Screen {
     private final float groundY = 80f; // Chiều cao mặt đất
     private final PipeManager pipeManager;
 
+    // Title UI
+    private float btnX, btnY, btnW, btnH; // Vị trí và kích thước nút Play
+    private final Vector2 touchWorld = new Vector2();
+
     // Score & State
     private int score = 0;
 
-    private enum State { READY, PLAYING, GAME_OVER }
+    private enum State { TITLE, READY, PLAYING, GAME_OVER }
     private State state = State.READY;
     private float readyBlinkTime = 0f;
 
@@ -80,7 +85,7 @@ public class PlayScreen implements Screen {
         assets.load();
 
         // HUD
-        hud = new Hud(assets);
+        hud = new Hud(assets); 
 
         // Chim: lấy kích thước từ frame đầu tiên nếu có animation
         if (assets.birdFrames != null && assets.birdFrames.length > 0) {
@@ -105,6 +110,22 @@ public class PlayScreen implements Screen {
             350f,               // spacingX (khoảng cách giữa các cặp) 
             V_WIDTH, V_HEIGHT, groundY
         );
+
+        // Title setup
+        state = State.TITLE;
+
+        birdX = V_WIDTH * 0.5f;
+        birdY = V_HEIGHT * 0.50f;
+
+        if (assets.btnPlay != null) {
+            btnW = assets.btnPlay.getWidth();
+            btnH = assets.btnPlay.getHeight();
+            float targetW = V_WIDTH * 0.22f;
+            float s = Math.min(1f, targetW / btnW);
+            btnW *= s; btnH *= s;
+            btnX = (V_WIDTH - btnW) * 0.5f;
+            btnY = groundY + 60f;
+        }
     }
 
     /** Render loop */
@@ -155,6 +176,10 @@ public class PlayScreen implements Screen {
             birdPoly.setPosition(drawX, drawY);
             birdPoly.setRotation(birdAngle);
             birdCircle.set(birdX, birdY, birdRadius);
+        } else if (state == State.TITLE) {
+            readyBlinkTime += delta;
+            birdY = (V_HEIGHT * 0.50f) + (float) Math.sin(readyBlinkTime * 2f) * 6f;
+            birdAngle = MathUtils.lerp(birdAngle, 0f, Math.min(1f, 3f * delta));
         }
 
         birdAnimTime += delta;
@@ -172,8 +197,45 @@ public class PlayScreen implements Screen {
         // Bg
         if(assets.bg != null) { batch.draw(assets.bg, 0, 0, V_WIDTH, V_HEIGHT); }
 
+        // Title
+        if (state == State.TITLE) {
+            // Mặt đất
+            if (assets.ground != null)
+                batch.draw(assets.ground, 0, 0, V_WIDTH, groundY);
+
+            // Logo
+            if (assets.titleLogo != null) {
+                float maxW = V_WIDTH * 0.70f;
+                float w = assets.titleLogo.getWidth();
+                float h = assets.titleLogo.getHeight();
+                float s = Math.min(1f, maxW / w);
+                w *= s;
+                h *= s;
+                float x = (V_WIDTH - w) * 0.5f;
+                float y = V_HEIGHT * 0.70f - h * 0.5f;
+                batch.draw(assets.titleLogo, x, y, w, h);
+            }
+
+            // Chim lượn nhẹ
+            TextureRegion current = (assets.birdAnim != null)
+                    ? assets.birdAnim.getKeyFrame(birdAnimTime, true)
+                    : null;
+            if (current != null) {
+                float bw = current.getRegionWidth(), bh = current.getRegionHeight();
+                float drawX = birdX - bw / 2f, drawY = birdY - bh / 2f;
+                batch.draw(current, drawX, drawY, bw / 2f, bh / 2f, bw, bh, 1f, 1f, birdAngle);
+            }
+
+            // Nút Play
+            if (assets.btnPlay != null)
+                batch.draw(assets.btnPlay, btnX, btnY, btnW, btnH);
+
+            batch.end();
+            return;
+        }
+
         // Ground
-        if (assets.ground != null) { batch.draw(assets.ground, 0, 0, V_WIDTH, groundY); }
+        if (assets.ground != null) { batch.draw(assets.ground, 0, 0, V_WIDTH, groundY); } 
 
         // Pipes
         drawPipes();
@@ -199,8 +261,24 @@ public class PlayScreen implements Screen {
         boolean pressed = Gdx.input.isKeyJustPressed(Input.Keys.SPACE) || Gdx.input.justTouched();
 
         switch (state) {
+            case TITLE:
+                if (pressed) {
+                    touchWorld.set(Gdx.input.getX(), Gdx.input.getY());
+                    viewport.unproject(touchWorld);
+
+                    if ((assets.btnPlay == null) || (touchWorld.x >= btnX && touchWorld.x <= btnX + btnW && touchWorld.y >= btnY && touchWorld.y <= btnY + btnH)) {
+                        state = State.READY;
+                        birdX = 220f;
+                        birdY = V_HEIGHT * 0.5f;
+                        velocityY = 0f;
+                        birdAngle = 0f;
+                        
+                        if (assets.sFlap != null) assets.sFlap.play();
+                    }
+                }
+                break;
             case READY:
-                if(pressed) {
+                if (pressed) {
                     state = State.PLAYING;
                     velocityY = jumpImpulse;
                     birdAngle = MAX_TILT_UP;
@@ -211,7 +289,7 @@ public class PlayScreen implements Screen {
                 break;
 
             case PLAYING:
-                if(pressed) {
+                if (pressed) {
                     velocityY = jumpImpulse;
                     birdAngle = MAX_TILT_UP;
                     if(assets.sFlap != null) assets.sFlap.play();
@@ -219,7 +297,7 @@ public class PlayScreen implements Screen {
                 break;
 
             case GAME_OVER:
-                if(pressed) {
+                if (pressed) {
                     resetGame();
                 }
                 break;
