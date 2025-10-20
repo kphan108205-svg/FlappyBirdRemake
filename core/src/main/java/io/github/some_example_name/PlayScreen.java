@@ -90,6 +90,31 @@ public class PlayScreen implements Screen {
     private State state = State.READY;
     private float readyBlinkTime = 0f;
 
+    // Difficulty
+    private enum DiffPhase{ P0, P1, P2, P3, P4 }
+    private enum Challenge{ NONE, WIND, SMALL_GAP, QUICK, DARK }
+
+    private DiffPhase phase = DiffPhase.P0;
+    private Challenge challenge = Challenge.NONE;
+
+    private float challengeTimer = 0f;
+    private float challengeDuration = 8f; // Mỗi challenge kéo dài 8s
+    private float challengeCooldown = 12f; // nghỉ 12s giữa 2 challenge
+    private float cooldownTimer = 0f;
+
+    private float windT = 0f;               // Bộ đếm gió
+    private float challengeSpeedBonus = 0f; // + tốc độ ống tạm thời
+    private float challengeGapPenalty = 0f; // - khe ống tạm thời
+    private float gravityOscAmp = 0f;       // Biên độ dao động trọng lực (gió)
+
+    // Baseline (điểm -> speed/gap)
+    private float baselineSpeed = 240f;
+    private float baselineGap = 240f;
+
+    // Giới hạn an toàn
+    private static final float MIN_GAP = 150f;
+    private static final float MAX_SPEED = 420f;
+
     /** Constructor */
     public PlayScreen(MainGame game) {
         this.game = game;
@@ -117,6 +142,9 @@ public class PlayScreen implements Screen {
                 currentBg = assets.bgNight;
                 nextBg = assets.bgDay;
             }
+        } else {
+            currentBg = assets.bgDay != null ? assets.bgDay : assets.bgNight;
+            nextBg = currentBg;
         }
 
         // Reset scroll & fade & mốc điểm
@@ -125,7 +153,6 @@ public class PlayScreen implements Screen {
         fading = false;
         fadeT = 0f;
         nextFadeScore = FADE_STEP; // bắt đầu chờ mốc 15
-
 
         // Chim: lấy kích thước từ frame đầu tiên nếu có animation
         if (assets.birdFrames != null && assets.birdFrames.length > 0) {
@@ -143,17 +170,17 @@ public class PlayScreen implements Screen {
         birdPoly = new Polygon(new float[]{0, 0, birdW, 0, birdW, birdH, 0, birdH});
         birdPoly.setOrigin(birdW / 2f, birdH / 2f);
 
-
         // Ống
         pipeManager = new PipeManager(
-            4,                     // Số cặp ống
-            1100f,                // startX
-            80f,               // bề rộng ống
-            240f,                    // gap (tăng => dễ, giảm => khó)
-            240f,                  // speed (giảm => dễ)
-            350f,               // spacingX (khoảng cách giữa các cặp) 
+            4,          // Số cặp ống
+            1100f,      // startX
+            80f,        // bề rộng ống
+            240f,       // gap
+            240f,       // speed
+            350f,       // spacingX
             V_WIDTH, V_HEIGHT, groundY
         );
+        pipeManager.setPaused(true); // đứng yên từ đầu
 
         // Title setup
         state = State.TITLE;
@@ -178,9 +205,24 @@ public class PlayScreen implements Screen {
         handleInput();
 
         // Cập nhật vật lý và trạng thái
-        if(state == State.PLAYING) {
+        if (state == State.PLAYING) {
+            // --- ĐỘ KHÓ (baseline + challenge) ---
+            int scoreNowForDiff = getCurrentScore();
+            DiffPhase newPhase = phaseForScore(scoreNowForDiff);
+            if (newPhase != phase) {
+                phase = newPhase;
+                applyBaselineForPhase(phase);
+            }
+            maybeStartChallenge(scoreNowForDiff);
+            updateChallenge(delta);
+            syncPipeParams();
+
             // Vật lý rơi/nhảy
-            velocityY += gravity *delta;
+            float gNow = gravity;
+            if (challenge == Challenge.WIND && gravityOscAmp > 0f) {
+                gNow += MathUtils.sin(windT * 2.2f) * gravityOscAmp;
+            }
+            velocityY += gNow * delta;
             velocityY = MathUtils.clamp(velocityY, -900f, 550f);
             birdY += velocityY * delta;
 
@@ -194,31 +236,38 @@ public class PlayScreen implements Screen {
             );
 
             // Chạm đất => GAME_OVER
-            if(birdY - birdRadius < groundY) {
+            if (birdY - birdRadius < groundY) {
                 birdY = groundY + birdRadius;
                 velocityY = 0;
-                state = State.GAME_OVER;
-                if(assets.sHit != null) assets.sHit.play();
+                enterState(State.GAME_OVER);
+                if (assets.sHit != null) assets.sHit.play();
             }
 
             // Chạm trần viewport => ép vào trần
-            if(birdY + birdRadius > V_HEIGHT) {
+            if (birdY + birdRadius > V_HEIGHT) {
                 birdY = V_HEIGHT - birdRadius;
-                if(velocityY > 0) velocityY = 0f;
+                if (velocityY > 0) velocityY = 0f;
             }
 
-            // Cập nhật hitbox và ống
+            // Cập nhật hitbox
             birdCircle.set(birdX, birdY, birdRadius);
+
+            // Cập nhật polygon NGAY BÂY GIỜ (trước collision)
+            float drawX = birdX - birdW / 2f;
+            float drawY = birdY - birdH / 2f;
+            birdPoly.setPosition(drawX, drawY);
+            birdPoly.setRotation(birdAngle);
+
+            // Cập nhật ống
             pipeManager.update(delta);
 
-            // Background
+            // Background fade theo điểm
             int scoreNow = getCurrentScore();
             if (!fading && scoreNow >= nextFadeScore) {
                 fading = true;
                 fadeT = 0f;
                 nextFadeScore += FADE_STEP;
             }
-
             if (fading) {
                 fadeT += delta / fadeDuration;
                 if (fadeT >= 1f) {
@@ -230,25 +279,20 @@ public class PlayScreen implements Screen {
                 }
             }
 
+            // BG parallax
             if (bgTileable) {
                 float parallaxSpeed = getPipeSpeed() * bgParallaxRatio;
                 bgX1 -= parallaxSpeed * delta;
                 bgX2 -= parallaxSpeed * delta;
-
                 final float w = V_WIDTH;
                 if (bgX1 + w <= 0f) bgX1 = bgX2 + w;
                 if (bgX2 + w <= 0f) bgX2 = bgX1 + w;
             }
 
             // Ground scroll
-            float s = 240f;
-            if (pipeManager != null && pipeManager.pipes.size > 0) {
-                s = pipeManager.pipes.get(0).speed;
-            }
-
+            float s = getPipeSpeed();
             groundX1 -= s * delta;
             groundX2 -= s * delta;
-
             final float w = V_WIDTH;
             if (groundX1 + w <= 0f) groundX1 = groundX2 + w;
             if (groundX2 + w <= 0f) groundX2 = groundX1 + w;
@@ -256,7 +300,8 @@ public class PlayScreen implements Screen {
             // Điểm và va chạm
             scoreWhenPassed();
             checkCollision();
-        } else if(state == State.READY) {
+
+        } else if (state == State.READY) {
             // Chim lượn nhẹ lúc chờ
             readyBlinkTime += delta;
             birdY = (V_HEIGHT * 0.55f) + (float)Math.sin(readyBlinkTime * 2f) * 6f;
@@ -268,6 +313,7 @@ public class PlayScreen implements Screen {
             birdPoly.setPosition(drawX, drawY);
             birdPoly.setRotation(birdAngle);
             birdCircle.set(birdX, birdY, birdRadius);
+
         } else if (state == State.TITLE) {
             readyBlinkTime += delta;
             birdY = (V_HEIGHT * 0.50f) + (float) Math.sin(readyBlinkTime * 2f) * 6f;
@@ -288,14 +334,15 @@ public class PlayScreen implements Screen {
 
         // Background
         batch.setColor(1, 1, 1, 1);
-        if (bgTileable) {
-            batch.draw(currentBg, bgX1, 0f, V_WIDTH, V_HEIGHT);
-            batch.draw(currentBg, bgX2, 0f,  V_WIDTH, V_HEIGHT);
-        } else {
-            batch.draw(currentBg, 0f, 0f, V_WIDTH, V_HEIGHT);
+        if (currentBg != null) {
+            if (bgTileable) {
+                batch.draw(currentBg, bgX1, 0f, V_WIDTH, V_HEIGHT);
+                batch.draw(currentBg, bgX2, 0f,  V_WIDTH, V_HEIGHT);
+            } else {
+                batch.draw(currentBg, 0f, 0f, V_WIDTH, V_HEIGHT);
+            }
         }
-
-        if (fading) {
+        if (fading && nextBg != null) {
             batch.setColor(1, 1, 1, fadeT);
             if (bgTileable) {
                 batch.draw(nextBg, bgX1, 0f, V_WIDTH, V_HEIGHT);
@@ -318,8 +365,7 @@ public class PlayScreen implements Screen {
                 float w = assets.titleLogo.getWidth();
                 float h = assets.titleLogo.getHeight();
                 float s = Math.min(1f, maxW / w);
-                w *= s;
-                h *= s;
+                w *= s; h *= s;
                 float x = (V_WIDTH - w) * 0.5f;
                 float y = V_HEIGHT * 0.70f - h * 0.5f;
                 batch.draw(assets.titleLogo, x, y, w, h);
@@ -342,8 +388,6 @@ public class PlayScreen implements Screen {
             batch.end();
             return;
         }
-
-        
 
         // Ground
         if (assets.ground != null) {
@@ -371,6 +415,13 @@ public class PlayScreen implements Screen {
             }
         }
 
+        // DARK overlay khi đang chơi (nếu muốn áp dụng ở PLAYING)
+        if (state == State.PLAYING && challenge == Challenge.DARK && assets.white1x1 != null) {
+            batch.setColor(0f, 0f, 0f, 0.85f);
+            batch.draw(assets.white1x1, 0f, 0f, V_WIDTH, V_HEIGHT);
+            batch.setColor(1f, 1f, 1f, 1f);
+        }
+
         batch.end();
     }
 
@@ -384,25 +435,36 @@ public class PlayScreen implements Screen {
                     touchWorld.set(Gdx.input.getX(), Gdx.input.getY());
                     viewport.unproject(touchWorld);
 
-                    if ((assets.btnPlay == null) || (touchWorld.x >= btnX && touchWorld.x <= btnX + btnW && touchWorld.y >= btnY && touchWorld.y <= btnY + btnH)) {
-                        state = State.READY;
+                    if ((assets.btnPlay == null) ||(touchWorld.x >= btnX && touchWorld.x <= btnX + btnW && touchWorld.y >= btnY && touchWorld.y <= btnY + btnH)) {
+
+                        // Sang READY
                         birdX = 220f;
                         birdY = V_HEIGHT * 0.5f;
                         velocityY = 0f;
                         birdAngle = 0f;
+
+                        resetDifficultyAndChallenge();
+
+                        pipeManager.reset(1100f);
+                        pipeManager.setPaused(true);
                         
+                        enterState(State.READY);
                         if (assets.sFlap != null) assets.sFlap.play();
                     }
                 }
                 break;
+
             case READY:
                 if (pressed) {
-                    state = State.PLAYING;
+                    // Bắt đầu chơi
                     velocityY = jumpImpulse;
                     birdAngle = MAX_TILT_UP;
                     score = 0;
-                    if(hud != null) hud.setScore(0);
-                    if(assets.sFlap != null) assets.sFlap.play();
+                    if (hud != null) hud.setScore(0);
+                    if (assets.sFlap != null) assets.sFlap.play();
+
+                    pipeManager.setPaused(false);
+                    enterState(State.PLAYING);
                 }
                 break;
 
@@ -410,7 +472,7 @@ public class PlayScreen implements Screen {
                 if (pressed) {
                     velocityY = jumpImpulse;
                     birdAngle = MAX_TILT_UP;
-                    if(assets.sFlap != null) assets.sFlap.play();
+                    if (assets.sFlap != null) assets.sFlap.play();
                 }
                 break;
 
@@ -460,8 +522,9 @@ public class PlayScreen implements Screen {
                 rt[6] = p.topRect.x;                          rt[7] = p.topRect.y + p.topRect.height;
                 tmpPolyTop.setVertices(rt);
 
-                if (Intersector.overlapConvexPolygons(birdPoly, tmpPolyBottom) || Intersector.overlapConvexPolygons(birdPoly, tmpPolyTop)) {
-                    state = State.GAME_OVER;
+                if (Intersector.overlapConvexPolygons(birdPoly, tmpPolyBottom) ||
+                    Intersector.overlapConvexPolygons(birdPoly, tmpPolyTop)) {
+                    enterState(State.GAME_OVER);
                     if (assets.sHit != null) assets.sHit.play();
                     return;
                 }
@@ -470,7 +533,7 @@ public class PlayScreen implements Screen {
             for (int i = 0; i < pipeManager.pipes.size; i++) {
                 PipePair p = pipeManager.pipes.get(i);
                 if (Intersector.overlaps(birdCircle, p.topRect) || Intersector.overlaps(birdCircle, p.bottomRect)) {
-                    state = State.GAME_OVER;
+                    enterState(State.GAME_OVER);
                     if (assets.sHit != null) assets.sHit.play();
                     return;
                 }
@@ -491,11 +554,15 @@ public class PlayScreen implements Screen {
         groundX2 = V_WIDTH;
 
         score = 0;
-        if(hud != null) {
+        if (hud != null) {
             hud.reset();
             hud.setScore(0);
         }
+
+        resetDifficultyAndChallenge();
+
         pipeManager.reset(1100f);
+        pipeManager.setPaused(true);
 
         if (assets.bgDay != null && assets.bgNight != null) {
             if (MathUtils.randomBoolean()) {
@@ -510,11 +577,15 @@ public class PlayScreen implements Screen {
         bgX1 = 0f; bgX2 = V_WIDTH;
         fading = false; fadeT = 0f;
         nextFadeScore = FADE_STEP;
+
+        enterState(state);
     }
+
 
     /** Vẽ toàn bộ ống (cap & body) theo rectangles từ PipeManager */
     private void drawPipes() {
-        if (assets.pipeBodyUp == null || assets.pipeBodyDown == null || assets.pipeCapUp == null || assets.pipeCapDown == null) return;
+        if (assets.pipeBodyUp == null || assets.pipeBodyDown == null ||
+            assets.pipeCapUp == null || assets.pipeCapDown == null) return;
 
         for (int i = 0; i < pipeManager.pipes.size; i++) {
             PipePair p = pipeManager.pipes.get(i);
@@ -565,6 +636,7 @@ public class PlayScreen implements Screen {
             float drawY = birdY - bh / 2f;
             batch.draw(current, drawX, drawY, bw / 2f, bh / 2f, bw, bh, 1f, 1f, birdAngle);
 
+            // Cập nhật polygon để khớp sprite vẽ
             birdPoly.setPosition(drawX, drawY);
             birdPoly.setRotation(birdAngle);
 
@@ -584,7 +656,129 @@ public class PlayScreen implements Screen {
     }
 
     private int getCurrentScore() {
-        return (pipeManager != null) ? hud.getScore() : 0;
+        return (hud != null) ? hud.getScore() : 0;
+    }
+
+    private DiffPhase phaseForScore(int s) {
+        if (s >= 50) return DiffPhase.P4;   // Khó nhất
+        if (s >= 35) return DiffPhase.P3;
+        if (s >= 20) return DiffPhase.P2;
+        if (s >= 10) return DiffPhase.P1;
+        return DiffPhase.P0;
+    }
+
+    private void applyBaselineForPhase(DiffPhase ph) {
+        switch(ph) {
+            case P0: baselineSpeed = 240f; baselineGap = 240f; break;
+            case P1: baselineSpeed = 270f; baselineGap = 210f; break;
+            case P2: baselineSpeed = 300f; baselineGap = 190f; break;
+            case P3: baselineSpeed = 330f; baselineGap = 170f; break;
+            case P4: baselineSpeed = 360f; baselineGap = 150f; break;
+        }
+    }
+
+    private void syncPipeParams() {
+        float gap = Math.max(MIN_GAP, baselineGap + challengeGapPenalty);
+        float speed = Math.min(MAX_SPEED, baselineSpeed + challengeSpeedBonus);
+        if (pipeManager != null) {
+            pipeManager.setGlobalGap(gap);
+            pipeManager.setGlobalSpeed(speed);
+        }
+    }
+
+    private int nextChallengeAt = 15; // mốc điểm kích hoạt tiếp theo
+
+    private void maybeStartChallenge(int currentScore) {
+        if (challenge != Challenge.NONE) return;    // đang chạy
+        if (cooldownTimer > 0f) return;             // đang nghỉ
+        if (currentScore < nextChallengeAt) return;
+
+        // Chọn challenge ngẫu nhiên (trừ NONE)
+        int pick = MathUtils.random(1, 4);
+        challenge = Challenge.values()[pick];
+        Gdx.app.log("Challenge", "START: " + challenge.name());
+
+        challengeTimer = challengeDuration;
+        challengeSpeedBonus = 0f;
+        challengeGapPenalty = 0f;
+        gravityOscAmp = 0f;
+        windT = 0f;
+
+        switch (challenge) {
+            case WIND:
+                gravityOscAmp = 220f;
+                break;
+            case SMALL_GAP:
+                challengeGapPenalty = -40f;
+                break;
+            case QUICK:
+                challengeSpeedBonus = +60f;
+                break;
+            case DARK:
+                // Chỉ render overlay tối, không đổi tham số
+                break;
+        }
+
+        nextChallengeAt += 15;
+    }
+
+    private void updateChallenge(float delta) {
+        if (challenge == Challenge.NONE) {
+            if (cooldownTimer > 0f) cooldownTimer -= delta;
+            return;
+        }
+
+        challengeTimer -= delta;
+
+        // WIND: dao động gió theo thời gian
+        if (challenge == Challenge.WIND) {
+            windT += delta;
+        }
+
+        if (challengeTimer <= 0f) {
+            challenge = Challenge.NONE;
+            challengeSpeedBonus = 0f;
+            challengeGapPenalty = 0f;
+            gravityOscAmp = 0f;
+            windT = 0f;
+            cooldownTimer = challengeCooldown;
+            Gdx.app.log("Challenge", "END!!!");
+        }
+    }
+
+    // Reset toàn bộ hệ thống độ khó & challenge về mặc định
+    private void resetDifficultyAndChallenge() {
+        // Baseline về pha đầu
+        phase = DiffPhase.P0;
+        applyBaselineForPhase(phase); // đặt baselineSpeed / baselineGap
+
+        // Tắt mọi challenge & đồng hồ
+        challenge = Challenge.NONE;
+        challengeTimer = 0f;
+        cooldownTimer = 0f;
+        nextChallengeAt = 15;
+
+        // Bỏ mọi hiệu ứng cộng/trừ
+        challengeSpeedBonus = 0f;
+        challengeGapPenalty = 0f;
+        gravityOscAmp = 0f;
+        windT = 0f;
+
+        // Đẩy lại tham số chuẩn xuống PipeManager NGAY LÚC NÀY
+        syncPipeParams();
+
+        Gdx.app.log("Challenge", "RESET!!!");
+    }
+
+
+    // Trợ giúp chuyển state để pause/resume ống chuẩn
+    private void enterState(State newState) {
+        this.state = newState;
+        if (newState == State.PLAYING) {
+            pipeManager.setPaused(false);
+        } else {
+            pipeManager.setPaused(true);
+        }
     }
 
     @Override public void resize(int width, int height) { viewport.update(width, height, true); }
@@ -595,7 +789,7 @@ public class PlayScreen implements Screen {
 
     @Override 
     public void dispose() {
-        if(batch != null) batch.dispose();
-        if(assets != null) assets.dispose();
+        if (batch != null) batch.dispose();
+        if (assets != null) assets.dispose();
     }
 }

@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.Pixmap;
 
 public class Assets {
     // Đường dãn tài nguyên
@@ -37,6 +38,7 @@ public class Assets {
     public Texture pipeUp, pipeDown;
     public Texture getReady, gameOver;
     public Texture titleLogo, btnPlay;
+    public Texture white1x1;
 
     // Sound
     public Sound sFlap, sScore, sHit;
@@ -191,6 +193,12 @@ public class Assets {
             font = new BitmapFont();
         }
 
+        Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        pixmap.setColor(1f, 1f, 1f, 1f);
+        pixmap.fill();
+        white1x1 = new Texture(pixmap);
+        pixmap.dispose();
+
         loaded = true;
         Gdx.app.log("Assets", "Loaded textures, sounds and font");
     }
@@ -230,6 +238,8 @@ public class Assets {
     
         // Font
         if (font != null) { font.dispose(); font = null; }
+
+        if (white1x1 != null) { white1x1.dispose(); white1x1 = null; }
 
         loaded = false;
         Gdx.app.log("Assets", "Disposed all assets");

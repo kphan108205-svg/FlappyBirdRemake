@@ -74,4 +74,9 @@ public class PipePair {
 
         passed = false;
     }
+
+    public void setSpeed(float s) { this.speed = s; }
+    public void setGap(float g) {
+        this.gap = g;
+    }
 }

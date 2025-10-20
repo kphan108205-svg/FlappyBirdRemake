@@ -9,6 +9,8 @@ public class PipeManager {
     // Khoảng cách theo trục X giữa hai cặp ống liên tiếp
     private final float spacingX;
 
+    private boolean paused = false;
+
     /**
      * Constructor
      * @param count             // Số cặp ống được quản lý đồng thời
@@ -32,9 +34,11 @@ public class PipeManager {
         }
     }
 
+    public void setPaused(boolean p) { this.paused = p; }
+
     /** Cập nhật tất cả ống */
     public void update(float delta) {
-        if(pipes.size == 0) return;
+        if(paused || pipes.size == 0) return;
 
         // Cập nhật ví trí và tìm x phải nhất trong cùng một lượt
         float rightmostX = Float.NEGATIVE_INFINITY;
@@ -62,5 +66,15 @@ public class PipeManager {
             p.recycleToRight(x);
             x += spacingX;
         }
+    }
+
+    public void setGlobalSpeed(float s) {
+        for (int i = 0; i < pipes.size; i++)
+            pipes.get(i).setSpeed(s);
+    }
+
+    public void setGlobalGap(float g) {
+        for (int i = 0; i < pipes.size; i++) 
+            pipes.get(i).setGap(g);
     }
 }
