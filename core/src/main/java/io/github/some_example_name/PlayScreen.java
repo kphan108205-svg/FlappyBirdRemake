@@ -419,7 +419,7 @@ public class PlayScreen implements Screen {
 
         // DARK overlay khi đang chơi (nếu muốn áp dụng ở PLAYING)
         if (state == State.PLAYING && challenge == Challenge.DARK && assets.white1x1 != null) {
-            batch.setColor(0f, 0f, 0f, 0.9f);
+            batch.setColor(0f, 0f, 0f, 0.95f);
             batch.draw(assets.white1x1, 0f, 0f, V_WIDTH, V_HEIGHT);
             batch.setColor(1f, 1f, 1f, 1f);
         }
@@ -672,10 +672,10 @@ public class PlayScreen implements Screen {
     private void applyBaselineForPhase(DiffPhase ph) {
         switch(ph) {
             case P0: baselineSpeed = 240f; baselineGap = 240f; break;
-            case P1: baselineSpeed = 270f; baselineGap = 210f; break;
-            case P2: baselineSpeed = 300f; baselineGap = 190f; break;
-            case P3: baselineSpeed = 330f; baselineGap = 170f; break;
-            case P4: baselineSpeed = 360f; baselineGap = 150f; break;
+            case P1: baselineSpeed = 290f; baselineGap = 210f; break;
+            case P2: baselineSpeed = 340f; baselineGap = 190f; break;
+            case P3: baselineSpeed = 390f; baselineGap = 170f; break;
+            case P4: baselineSpeed = 440f; baselineGap = 150f; break;
         }
     }
 
