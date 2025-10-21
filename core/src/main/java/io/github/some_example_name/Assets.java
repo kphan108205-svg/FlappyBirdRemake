@@ -12,7 +12,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.Pixmap;
 
 public class Assets {
-    // Đường dãn tài nguyên
+    // Đường dẫn tài nguyên
     private static final String BIRD1_PATH = "bird1.png";
     private static final String BIRD2_PATH = "bird2.png";
     private static final String BIRD3_PATH = "bird3.png";
@@ -32,7 +32,7 @@ public class Assets {
 
     private static final String FONT_TTF = "04B_19__.TTF";
 
-    // Texture
+    // Textures
     public Texture bird1, bird2, bird3;
     public Texture bgDay, bgNight, ground;
     public Texture pipeUp, pipeDown;
@@ -40,27 +40,27 @@ public class Assets {
     public Texture titleLogo, btnPlay;
     public Texture white1x1;
 
-    // Sound
+    // Sounds
     public Sound sFlap, sScore, sHit;
 
-    // Regions
+    // Pipe regions (cap/body)
     public TextureRegion pipeCapUp, pipeCapDown;
     public TextureRegion pipeBodyUp, pipeBodyDown;
 
-    // Tỉ lệ cap (chiều cao / chiều rộng)
+    // Tỉ lệ cap (h/w)
     private float capAspect = 0f;
 
-    // HUD
+    // Font HUD
     public BitmapFont font;
 
-    // Bird Animation
+    // Bird animation
     public TextureRegion[] birdFrames;
     public Animation<TextureRegion> birdAnim;
 
-    // Flag
+    // Trạng thái nạp
     private boolean loaded = false;
 
-    /** Nạp tài nguyên */
+    /** Tải assets */
     public void load() {
         if (loaded) return;
 
@@ -203,13 +203,16 @@ public class Assets {
         Gdx.app.log("Assets", "Loaded textures, sounds and font");
     }
 
-    /** Trả về chiều cao "cap" theo bề rộng ống, giữ tỉ lệ texture */
+    /** Chiều cao cap theo bề rộng ống (giữ tỉ lệ) */
     public float getCapHeightForWidth(float pipeWorldWidth) {
         return (capAspect > 0f) ? Math.max(1f, capAspect * pipeWorldWidth) : 1f;
     }
+    /** Đã load assets chưa */
+    public boolean isLoaded() {
+        return loaded;
+    }
 
-
-    /** Giải phóng tài nguyên khi thoát game */
+    /** Giải phóng tài nguyên */
     public void dispose() {
         // Bird texture
         if (bird1 != null) { bird1.dispose(); bird1 = null; }
@@ -245,8 +248,5 @@ public class Assets {
         Gdx.app.log("Assets", "Disposed all assets");
     }
 
-    /** Kiểm tra đã nạp tài nguyên chưa */
-    public boolean isLoaded() {
-        return loaded;
-    }
+    
 }

@@ -17,10 +17,11 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class PlayScreen implements Screen {
-    // World & camera
+    // Kích thước
     public static final float V_WIDTH = 980f;
     public static final float V_HEIGHT = 730f;
 
+    @SuppressWarnings("unused")
     private final MainGame game;
     private OrthographicCamera camera;
     private Viewport viewport;
@@ -42,18 +43,18 @@ public class PlayScreen implements Screen {
     private float birdAngle = 0f;
     private float birdW = 34f, birdH = 24f;
 
-    private static final float MAX_TILT_UP = 25f;       // góc ngước tối đa
-    private static final float MAX_TILT_DOWN = -60f;    // góc cúi tối đa
-    private static final float TILT_LERP = 6f;          // tốc độ làm mượt góc
+    private static final float MAX_TILT_UP = 25f;       // Góc ngước tối đa
+    private static final float MAX_TILT_DOWN = -60f;    // Góc cúi tối đa
+    private static final float TILT_LERP = 6f;          // Tốc độ làm mượt góc
 
     private static final boolean HARDER_COLLISION = true;
 
-    private final Circle birdCircle = new Circle();                     // Dùng khi collision tròn
-    private final Polygon birdPoly;                                     // Polygon của chim (quay theo góc)
+    private final Circle birdCircle = new Circle();                     // Hitbox tròn
+    private final Polygon birdPoly;                                     // Hitbox polygon theo góc xoay
     private final Polygon tmpPolyBottom = new Polygon(new float[8]);    // Polygon tạm cho ống dưới
     private final Polygon tmpPolyTop = new Polygon(new float[8]);       // Polygon tạm cho ống trên
 
-    private float birdAnimTime = 0f; // Bộ đếm animation
+    private float birdAnimTime = 0f; // 
 
     // Background
     private Texture currentBg;
@@ -98,14 +99,15 @@ public class PlayScreen implements Screen {
     private Challenge challenge = Challenge.NONE;
 
     private float challengeTimer = 0f;
-    private float challengeDuration = 8f; // Mỗi challenge kéo dài 8s
-    private float challengeCooldown = 12f; // nghỉ 12s giữa 2 challenge
+    private float challengeDuration = 8f; // thời lượng mỗi challenge (s)
+    private float challengeCooldown = 12f; // cooldown giữa các challenge (s)
     private float cooldownTimer = 0f;
 
-    private float windT = 0f;               // Bộ đếm gió
-    private float challengeSpeedBonus = 0f; // + tốc độ ống tạm thời
-    private float challengeGapPenalty = 0f; // - khe ống tạm thời
-    private float gravityOscAmp = 0f;       // Biên độ dao động trọng lực (gió)
+    private float windT = 0f;               // bộ đếm gió
+    private float challengeSpeedBonus = 0f; // cộng tốc độ tạm thời
+    private float challengeGapPenalty = 0f; // trừ khe ống tạm thời
+    private float gravityOscAmp = 0f;       // biên độ dao động trọng lực
+    private int nextChallengeAt = 15;       // mốc điểm kích hoạt challenge
 
     // Baseline (điểm -> speed/gap)
     private float baselineSpeed = 240f;
@@ -172,12 +174,12 @@ public class PlayScreen implements Screen {
 
         // Ống
         pipeManager = new PipeManager(
-            4,          // Số cặp ống
-            1100f,      // startX
-            80f,        // bề rộng ống
-            240f,       // gap
-            240f,       // speed
-            350f,       // spacingX
+            4,                  // Số cặp ống
+            1100f,             // startX
+            80f,            // bề rộng ống
+            240f,                 // gap
+            240f,               // speed
+            450f,            // spacingX
             V_WIDTH, V_HEIGHT, groundY
         );
         pipeManager.setPaused(true); // đứng yên từ đầu
@@ -206,7 +208,7 @@ public class PlayScreen implements Screen {
 
         // Cập nhật vật lý và trạng thái
         if (state == State.PLAYING) {
-            // --- ĐỘ KHÓ (baseline + challenge) ---
+            // Độ khó (baseline + challenge)
             int scoreNowForDiff = getCurrentScore();
             DiffPhase newPhase = phaseForScore(scoreNowForDiff);
             if (newPhase != phase) {
@@ -417,7 +419,7 @@ public class PlayScreen implements Screen {
 
         // DARK overlay khi đang chơi (nếu muốn áp dụng ở PLAYING)
         if (state == State.PLAYING && challenge == Challenge.DARK && assets.white1x1 != null) {
-            batch.setColor(0f, 0f, 0f, 0.85f);
+            batch.setColor(0f, 0f, 0f, 0.9f);
             batch.draw(assets.white1x1, 0f, 0f, V_WIDTH, V_HEIGHT);
             batch.setColor(1f, 1f, 1f, 1f);
         }
@@ -686,8 +688,6 @@ public class PlayScreen implements Screen {
         }
     }
 
-    private int nextChallengeAt = 15; // mốc điểm kích hoạt tiếp theo
-
     private void maybeStartChallenge(int currentScore) {
         if (challenge != Challenge.NONE) return;    // đang chạy
         if (cooldownTimer > 0f) return;             // đang nghỉ
@@ -705,6 +705,8 @@ public class PlayScreen implements Screen {
         windT = 0f;
 
         switch (challenge) {
+            case NONE:
+                break;
             case WIND:
                 gravityOscAmp = 220f;
                 break;
@@ -746,7 +748,7 @@ public class PlayScreen implements Screen {
         }
     }
 
-    // Reset toàn bộ hệ thống độ khó & challenge về mặc định
+    /** Reset toàn bộ hệ thống độ khó & challenge về mặc định */
     private void resetDifficultyAndChallenge() {
         // Baseline về pha đầu
         phase = DiffPhase.P0;
@@ -770,8 +772,7 @@ public class PlayScreen implements Screen {
         Gdx.app.log("Challenge", "RESET!!!");
     }
 
-
-    // Trợ giúp chuyển state để pause/resume ống chuẩn
+    /** Trợ giúp chuyển state để pause/resume ống chuẩn */ 
     private void enterState(State newState) {
         this.state = newState;
         if (newState == State.PLAYING) {
