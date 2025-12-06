@@ -175,11 +175,11 @@ public class PlayScreen implements Screen {
         // Ống
         pipeManager = new PipeManager(
             4,                  // Số cặp ống
-            1100f,             // startX
-            80f,            // bề rộng ống
-            240f,                 // gap
+            1100f,              // startX
+            80f,                // bề rộng ống
+            240f,               // gap
             240f,               // speed
-            450f,            // spacingX
+            450f,               // spacingX
             V_WIDTH, V_HEIGHT, groundY
         );
         pipeManager.setPaused(true); // đứng yên từ đầu
@@ -708,13 +708,13 @@ public class PlayScreen implements Screen {
             case NONE:
                 break;
             case WIND:
-                gravityOscAmp = 220f;
+                gravityOscAmp = 350f;
                 break;
             case SMALL_GAP:
-                challengeGapPenalty = -40f;
+                challengeGapPenalty = -70f;
                 break;
             case QUICK:
-                challengeSpeedBonus = +60f;
+                challengeSpeedBonus = +100f;
                 break;
             case DARK:
                 // Chỉ render overlay tối, không đổi tham số

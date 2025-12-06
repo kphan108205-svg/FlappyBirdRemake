@@ -30,7 +30,7 @@ public class PipePair {
         this.worldHeight = worldHeight;
         this.groundY = groundY;
 
-        randomizeHeights();
+        randomsizeHeights();
     }
 
     /** Cập nhật vị trí (theo delta) */
@@ -46,13 +46,13 @@ public class PipePair {
     /** Tái sử dụng: đặt x mới và random chiều cao */
     public void recycleToRight(float newX) {
         x = newX;
-        randomizeHeights();
+        randomsizeHeights();
         topRect.x = x;
         bottomRect.x = x;
     }
 
     /** Sinh ngẫu nhiên chiều cao ống (đảm bảo gap hợp lệ) */
-    public void randomizeHeights() {
+    public void randomsizeHeights() {
         float minMid = groundY + gap * 0.6f;
         float maxMid = worldHeight - gap * 0.6f;
         float midY = MathUtils.random(minMid, maxMid);
