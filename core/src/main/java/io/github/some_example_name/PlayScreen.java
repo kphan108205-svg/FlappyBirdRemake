@@ -35,10 +35,10 @@ public class PlayScreen implements Screen {
     private static final boolean HARDER_COLLISION = true;
 
     private final Polygon tmpPolyBottom = new Polygon(new float[8]);
-    private final Polygon tmpPolyTop    = new Polygon(new float[8]);
+    private final Polygon tmpPolyTop = new Polygon(new float[8]);
 
     private boolean bgTileable      = true;
-    private float   bgParallaxRatio = 0.25f;
+    private float bgParallaxRatio = 0.25f;
 
     private BackgroundManager backgroundMgr;
 
@@ -53,7 +53,19 @@ public class PlayScreen implements Screen {
 
     private int score = 0;
 
-    // Sử dụng GameStateManager thay vì enum nội bộ
+    private float gameOverPanelTime = 0f;
+    private final float GAME_OVER_PANEL_DURATION = 0.8f;
+
+    private boolean crashedFromPipe = false;
+    private boolean hasLanded = false;
+
+    private boolean transitioningToReady = false;
+    private float readyTransitionTime = 0f;
+    private final float READY_TRANSITION_DURATION = 1f;
+    private float readyStartX, readyStartY;
+    private float readyTargetX, readyTargetY;
+    private float readyBaseX, readyBaseY;
+
     private final GameStateManager gsm;
 
     private float readyBlinkTime = 0f;
@@ -109,16 +121,18 @@ public class PlayScreen implements Screen {
         groundMgr = new GroundManager(V_WIDTH, groundY);
 
         // Bird
-        bird = new BirdManager(assets, V_WIDTH * 0.5f, V_HEIGHT * 0.50f, initBirdW, initBirdH);
+        bird = new BirdManager(assets, V_WIDTH * 0.5f, V_HEIGHT * 0.5f, initBirdW, initBirdH);
+        readyBaseX = 220f;
+        readyBaseY = V_HEIGHT * 0.56f;
 
         // Pipes
         pipeManager = new PipeManager(
                 4,
                 1100f,
-                80f,
+                100f,
                 240f,
                 240f,
-                450f,
+                420f,
                 V_WIDTH, V_HEIGHT, groundY
         );
         pipeManager.setPaused(true);
@@ -149,7 +163,6 @@ public class PlayScreen implements Screen {
         handleInput();
 
         if (gsm.isState(GameStateManager.State.PLAYING)) {
-
             int scoreNowForDiff = getCurrentScore();
             difficulty.updatePhase(scoreNowForDiff);
             difficulty.maybeStartChallenge(scoreNowForDiff);
@@ -167,7 +180,13 @@ public class PlayScreen implements Screen {
             // Va chạm đất
             if (bird.bottomY() < groundY) {
                 bird.y = groundY + bird.radius;
+
                 bird.velocityY = 0f;
+                bird.birdAngle = -80f;
+
+                crashedFromPipe = false;
+                hasLanded = true;
+                
                 enterState(GameStateManager.State.GAME_OVER);
                 if (assets.sHit != null) assets.sHit.play();
             }
@@ -194,10 +213,25 @@ public class PlayScreen implements Screen {
             checkCollision();
 
         } else if (gsm.isState(GameStateManager.State.READY)) {
-            // Chim lượn READY
-            readyBlinkTime += delta;
-            bird.y = (V_HEIGHT * 0.55f) + (float) Math.sin(readyBlinkTime * 2f) * 6f;
-            bird.birdAngle = MathUtils.lerp(bird.birdAngle, 0f, Math.min(1f, 3f * delta));
+            if (transitioningToReady) {
+                readyTransitionTime += delta;
+                float t = MathUtils.clamp(readyTransitionTime /  READY_TRANSITION_DURATION, 0f, 1f);
+                float smoothT = t * t * (3f - 2f * t);
+
+                bird.x = MathUtils.lerp(readyStartX, readyTargetX, smoothT);
+                bird.y = MathUtils.lerp(readyStartY, readyTargetY, smoothT);
+                bird.birdAngle = MathUtils.lerp(bird.birdAngle, 0f, Math.min(1f, 6f * delta));
+            
+                if (t >= 1f) {
+                    transitioningToReady = false;
+                    readyBlinkTime = 0f;
+                }
+            } else {
+                readyBlinkTime += delta;
+                bird.x = readyBaseX;
+                bird.y = readyBaseY + (float)Math.sin(readyBlinkTime * 2f) * 6f;
+                bird.birdAngle = MathUtils.lerp(bird.birdAngle, 0f, Math.min(1f, 3f * delta));
+            }
 
             float drawX = bird.x - bird.width / 2f;
             float drawY = bird.y - bird.height / 2f;
@@ -205,11 +239,32 @@ public class PlayScreen implements Screen {
             bird.hitPoly.setRotation(bird.birdAngle);
             bird.hitCircle.set(bird.x, bird.y, bird.radius);
 
+            float s = getPipeSpeed();
+            groundMgr.update(s, delta);
         } else if (gsm.isState(GameStateManager.State.START)) {
-            // Chim lượn START
             readyBlinkTime += delta;
             bird.y = (V_HEIGHT * 0.50f) + (float) Math.sin(readyBlinkTime * 2f) * 6f;
             bird.birdAngle = MathUtils.lerp(bird.birdAngle, 0f, Math.min(1f, 3f * delta));
+
+            float s = getPipeSpeed();
+            groundMgr.update(s, delta);
+        } else if (gsm.isState(GameStateManager.State.GAME_OVER)) {
+            if (crashedFromPipe && !hasLanded) {
+                bird.velocityY += gravity * delta;
+                bird.y += bird.velocityY * delta;
+
+                if (bird.bottomY() < groundY) {
+                    bird.y = groundY + bird.radius;
+                    bird.velocityY = 0f;
+                    hasLanded = true;
+                }
+            }
+
+            if (hasLanded) {
+                bird.birdAngle -= 40 * delta;
+            }
+
+            gameOverPanelTime += delta;
         }
 
         // Animation frame chim
@@ -253,8 +308,10 @@ public class PlayScreen implements Screen {
         }
 
         if (gsm.isState(GameStateManager.State.START)) {
-            if (assets.ground != null)
-                batch.draw(assets.ground, 0, 0, V_WIDTH, groundY);
+            if (assets.ground != null) {
+                batch.draw(assets.ground, groundX1, 0f, V_WIDTH, groundY);
+                batch.draw(assets.ground, groundX2, 0f, V_WIDTH, groundY);
+            }
 
             // Logo
             if (assets.titleLogo != null) {
@@ -290,8 +347,7 @@ public class PlayScreen implements Screen {
 
         // Ground
         if (assets.ground != null) {
-            if (gsm.isState(GameStateManager.State.PLAYING) ||
-                gsm.isState(GameStateManager.State.GAME_OVER)) {
+            if (!gsm.isState(GameStateManager.State.GAME_OVER)) {
                 batch.draw(assets.ground, groundX1, 0f, V_WIDTH, groundY);
                 batch.draw(assets.ground, groundX2, 0f, V_WIDTH, groundY);
             } else {
@@ -311,7 +367,8 @@ public class PlayScreen implements Screen {
             } else if (gsm.isState(GameStateManager.State.PLAYING)) {
                 hud.renderScoreOutlined(batch);
             } else if (gsm.isState(GameStateManager.State.GAME_OVER)) {
-                hud.renderGameOver(batch, score);
+                float t = MathUtils.clamp(gameOverPanelTime / GAME_OVER_PANEL_DURATION, 0f, 1f);
+                hud.renderGameOver(batch, score, t);
             }
         }
 
@@ -339,16 +396,22 @@ public class PlayScreen implements Screen {
                     if ((assets.btnPlay == null) ||
                         (touchWorld.x >= btnX && touchWorld.x <= btnX + btnW &&
                          touchWorld.y >= btnY && touchWorld.y <= btnY + btnH)) {
-
-                        bird.x = 220f;
-                        bird.y = V_HEIGHT * 0.5f;
-                        bird.velocityY = 0f;
-                        bird.birdAngle = 0f;
-
                         resetDifficultyAndChallenge();
-
+                        
                         pipeManager.reset(1100f);
                         pipeManager.setPaused(true);
+
+                        transitioningToReady = true;
+                        readyTransitionTime = 0f;
+
+                        readyStartX = bird.x;
+                        readyStartY = bird.y;
+
+                        readyTargetX = readyBaseX;
+                        readyTargetY = readyBaseY;
+
+                        bird.velocityY = 0f;
+                        bird.birdAngle = 0f;
 
                         enterState(GameStateManager.State.READY);
                         if (assets.sFlap != null) assets.sFlap.play();
@@ -357,6 +420,9 @@ public class PlayScreen implements Screen {
                 break;
 
             case READY:
+                if (transitioningToReady) {
+                    break;
+                }
                 if (pressed) {
                     bird.jump();
                     score = 0;
@@ -426,6 +492,12 @@ public class PlayScreen implements Screen {
 
                 if (Intersector.overlapConvexPolygons(bird.hitPoly, tmpPolyBottom) ||
                     Intersector.overlapConvexPolygons(bird.hitPoly, tmpPolyTop)) {
+                    crashedFromPipe = true;
+                    hasLanded = false;
+                    
+                    bird.velocityY = 0f;
+                    bird.birdAngle = -80f;
+
                     enterState(GameStateManager.State.GAME_OVER);
                     if (assets.sHit != null) assets.sHit.play();
                     return;
@@ -436,6 +508,12 @@ public class PlayScreen implements Screen {
                 PipePair p = pipeManager.pipes.get(i);
                 if (Intersector.overlaps(bird.hitCircle, p.topRect) ||
                     Intersector.overlaps(bird.hitCircle, p.bottomRect)) {
+                    crashedFromPipe = true;
+                    hasLanded = false;
+
+                    bird.velocityY = 0f;
+                    bird.birdAngle = -80f;
+
                     enterState(GameStateManager.State.GAME_OVER);
                     if (assets.sHit != null) assets.sHit.play();
                     return;
@@ -476,6 +554,9 @@ public class PlayScreen implements Screen {
         backgroundMgr.x1 = 0f;
         backgroundMgr.x2 = V_WIDTH;
         backgroundMgr.resetFade();
+
+        crashedFromPipe = false;
+        hasLanded = false;
 
         enterState(GameStateManager.State.READY);
     }
@@ -552,6 +633,14 @@ public class PlayScreen implements Screen {
             pipeManager.setPaused(false);
         } else {
             pipeManager.setPaused(true);
+        }
+
+        if (newState == GameStateManager.State.GAME_OVER) {
+            gameOverPanelTime = 0f;
+
+            if (assets.sWhoosh != null) {
+                assets.sWhoosh.play();
+            }
         }
     }
 

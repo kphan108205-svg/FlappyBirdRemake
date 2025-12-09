@@ -29,6 +29,7 @@ public class Assets {
     private static final String FLAP_SFX = "sfx/flap.wav";
     private static final String SCORE_SFX = "sfx/score.wav";
     private static final String HIT_SFX = "sfx/hit.wav";
+    private static final String WHOOSH_SFX = "sfx/whoosh.wav";
 
     private static final String FONT_TTF = "04B_19__.TTF";
 
@@ -40,7 +41,7 @@ public class Assets {
     public Texture scorePanel;
     public Texture white1x1;
 
-    public Sound sFlap, sScore, sHit;
+    public Sound sFlap, sScore, sHit, sWhoosh;
 
     public TextureRegion pipeCapUp, pipeCapDown;
     public TextureRegion pipeBodyUp, pipeBodyDown;
@@ -175,6 +176,7 @@ public class Assets {
         try { sFlap = Gdx.audio.newSound(Gdx.files.internal(FLAP_SFX)); } catch (Exception e) { Gdx.app.error("Assets", "Not found: " + FLAP_SFX); }
         try { sScore = Gdx.audio.newSound(Gdx.files.internal(SCORE_SFX)); } catch (Exception e)  {Gdx.app.error("Assets", "Not found: " + SCORE_SFX);}
         try { sHit = Gdx.audio.newSound(Gdx.files.internal(HIT_SFX)); } catch (Exception e) { Gdx.app.error("Assets", "Not found: " + HIT_SFX); }
+        try { sWhoosh= Gdx.audio.newSound(Gdx.files.internal(WHOOSH_SFX)); } catch (Exception e) { Gdx.app.error("Assets", "Not found: " + WHOOSH_SFX); }
 
         // font
         if (Gdx.files.internal(FONT_TTF).exists()) {
@@ -233,6 +235,7 @@ public class Assets {
         if (sFlap != null) { sFlap.dispose(); sFlap = null; }
         if (sScore != null) { sScore.dispose(); sScore = null; }
         if (sHit != null) { sHit.dispose(); sHit = null; }
+        if (sWhoosh != null) { sWhoosh.dispose(); sWhoosh = null; }
     
         // font
         if (font != null) { font.dispose(); font = null; }

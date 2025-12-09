@@ -5,6 +5,7 @@ import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Align;
 
 public class Hud {
@@ -86,7 +87,7 @@ public class Hud {
         }
     }
 
-    public void renderGameOver(SpriteBatch batch, int finalScore) {
+    public void renderGameOver(SpriteBatch batch, int finalScore, float animT) {
         if (assets.gameOver != null) {
             float maxW = PlayScreen.V_WIDTH * 0.80f;
             float scale = Math.min(1f, maxW / assets.gameOver.getWidth());
@@ -116,7 +117,15 @@ public class Hud {
             float panelH = assets.scorePanel.getHeight() * scale;
 
             float panelX = (PlayScreen.V_WIDTH - panelW) * 0.5f;
-            float panelY = PlayScreen.V_HEIGHT * 0.43f - panelH * 0.5f;
+
+            float basePanelY = PlayScreen.V_HEIGHT * 0.43f - panelH * 0.5f;
+
+            float startPanelY = -panelH;
+
+            float t = MathUtils.clamp(animT, 0f, 1f);
+            float smooth = t * t * (3f - 2f * t);
+
+            float panelY = MathUtils.lerp(startPanelY, basePanelY, smooth);
 
             batch.draw(assets.scorePanel, panelX, panelY, panelW, panelH);
 
