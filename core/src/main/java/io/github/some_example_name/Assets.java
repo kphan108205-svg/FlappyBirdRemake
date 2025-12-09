@@ -12,7 +12,6 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.Pixmap;
 
 public class Assets {
-    // Đường dẫn tài nguyên
     private static final String BIRD1_PATH = "bird1.png";
     private static final String BIRD2_PATH = "bird2.png";
     private static final String BIRD3_PATH = "bird3.png";
@@ -32,7 +31,6 @@ public class Assets {
 
     private static final String FONT_TTF = "04B_19__.TTF";
 
-    // Textures
     public Texture bird1, bird2, bird3;
     public Texture bgDay, bgNight, ground;
     public Texture pipeUp, pipeDown;
@@ -40,31 +38,22 @@ public class Assets {
     public Texture titleLogo, btnPlay;
     public Texture white1x1;
 
-    // Sounds
     public Sound sFlap, sScore, sHit;
 
-    // Pipe regions (cap/body)
     public TextureRegion pipeCapUp, pipeCapDown;
     public TextureRegion pipeBodyUp, pipeBodyDown;
 
-    // Tỉ lệ cap (h/w)
     private float capAspect = 0f;
 
-    // Font HUD
     public BitmapFont font;
 
-    // Bird animation
     public TextureRegion[] birdFrames;
     public Animation<TextureRegion> birdAnim;
 
-    // Trạng thái nạp
     private boolean loaded = false;
-
-    /** Tải assets */
     public void load() {
         if (loaded) return;
 
-        // Overlays/UI
         if (Gdx.files.internal(READY_PATH).exists()) {
             getReady = new Texture(READY_PATH);
             getReady.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
@@ -93,7 +82,7 @@ public class Assets {
             Gdx.app.log("Assets", "Not found: " + TITlE_LOGO_PATH);
         }
 
-        // Bg/Ground
+        // background / ground
         if (Gdx.files.internal(BG_DAY_PATH).exists()) {
             bgDay = new Texture(BG_DAY_PATH);
             bgDay.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
@@ -115,7 +104,7 @@ public class Assets {
             Gdx.app.log("Assets", "Not found: " + GROUND_PATH);
         }
 
-        // Pipe
+        // pipe textures
         if (Gdx.files.internal(PIPE_TOP_PATH).exists()) {
             pipeUp = new Texture(PIPE_TOP_PATH);
             pipeUp.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
@@ -148,7 +137,7 @@ public class Assets {
             capAspect = (wUp > 0) ? (capPxUp / (float) wUp) : 0f;
         }
 
-        // Bird frame
+        // bird frames
         Array<TextureRegion> frames = new Array<>();
         if (Gdx.files.internal(BIRD1_PATH).exists()) {
             bird1 = new Texture(BIRD1_PATH);
@@ -173,12 +162,12 @@ public class Assets {
             birdAnim.setPlayMode(Animation.PlayMode.LOOP_PINGPONG);
         }
 
-        // Sound
+        // sounds
         try { sFlap = Gdx.audio.newSound(Gdx.files.internal(FLAP_SFX)); } catch (Exception e) { Gdx.app.error("Assets", "Not found: " + FLAP_SFX); }
         try { sScore = Gdx.audio.newSound(Gdx.files.internal(SCORE_SFX)); } catch (Exception e)  {Gdx.app.error("Assets", "Not found: " + SCORE_SFX);}
         try { sHit = Gdx.audio.newSound(Gdx.files.internal(HIT_SFX)); } catch (Exception e) { Gdx.app.error("Assets", "Not found: " + HIT_SFX); }
 
-        // Font
+        // font
         if (Gdx.files.internal(FONT_TTF).exists()) {
             FreeTypeFontGenerator gen = new FreeTypeFontGenerator(Gdx.files.internal(FONT_TTF));
             FreeTypeFontGenerator.FreeTypeFontParameter p = new FreeTypeFontGenerator.FreeTypeFontParameter();
@@ -203,43 +192,39 @@ public class Assets {
         Gdx.app.log("Assets", "Loaded textures, sounds and font");
     }
 
-    /** Chiều cao cap theo bề rộng ống (giữ tỉ lệ) */
     public float getCapHeightForWidth(float pipeWorldWidth) {
         return (capAspect > 0f) ? Math.max(1f, capAspect * pipeWorldWidth) : 1f;
     }
-    /** Đã load assets chưa */
     public boolean isLoaded() {
         return loaded;
     }
-
-    /** Giải phóng tài nguyên */
     public void dispose() {
-        // Bird texture
+        // dispose textures
         if (bird1 != null) { bird1.dispose(); bird1 = null; }
         if (bird2 != null) { bird2.dispose(); bird2 = null; }
         if (bird3 != null) { bird3.dispose(); bird3 = null; }
 
-        // Background/Ground
+        // background/ground
         if (bgDay != null) { bgDay.dispose(); bgDay = null; }
         if (bgNight != null) { bgNight.dispose(); bgNight = null; }
         if (ground != null) { ground.dispose(); ground = null; }
 
-        // Pipes
+        // pipes
         if (pipeUp != null) { pipeUp.dispose(); pipeUp = null; }
         if (pipeDown != null) { pipeDown.dispose(); pipeDown = null; }
 
-        // Overlays/UI
+        // overlays / UI
         if (getReady != null) { getReady.dispose(); getReady = null; }
         if(gameOver != null) { gameOver.dispose(); gameOver = null; }
         if (btnPlay != null) { btnPlay.dispose(); btnPlay = null; }
         if (titleLogo != null) { titleLogo.dispose(); titleLogo = null; }
 
-        // Sound
+        // sounds
         if (sFlap != null) { sFlap.dispose(); sFlap = null; }
         if (sScore != null) { sScore.dispose(); sScore = null; }
         if (sHit != null) { sHit.dispose(); sHit = null; }
     
-        // Font
+        // font
         if (font != null) { font.dispose(); font = null; }
 
         if (white1x1 != null) { white1x1.dispose(); white1x1 = null; }

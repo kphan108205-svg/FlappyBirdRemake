@@ -14,14 +14,11 @@ public class Hud {
     private int score = 0;
     private int bestScore = 0;
 
-    // Lưu điểm cao nhất
     private final Preferences prefs;
-
-    // Cấu hình viền chữ
+    
     private float outlineBase = 4f;
     private float clampMin = 0.8f;
 
-    /** Tạo HUD */
     public Hud(Assets assets) {
         this.assets = assets;
         this.font = assets.font;
@@ -32,7 +29,6 @@ public class Hud {
         bestScore = prefs.getInteger("bestScore", 0);
     }
 
-    /** Thêm điểm và cập nhật best */
     public void addScore(int amount) {
         score += amount;
         if (score > bestScore) {
@@ -42,13 +38,11 @@ public class Hud {
         }
     }
 
-    /** Đặt lại điểm */
     public void reset() { score = 0; }
 
     public int getScore() { return score; }
     public int getBestScore() { return bestScore; }
 
-    /** Thiết lập điểm hiện tại */
     public void setScore(int s) {
         this.score = s;
         if (score > bestScore) {
@@ -58,7 +52,6 @@ public class Hud {
         }
     }
 
-    /** Vẽ điểm + BEST */
     public void renderScoreOutlined(SpriteBatch batch) {
         final float cx = PlayScreen.V_WIDTH * 0.5f;
         final float scoreY = PlayScreen.V_HEIGHT - 60f;
@@ -72,7 +65,6 @@ public class Hud {
                             Align.right);
     }
 
-    /** Vẽ màn READY */
     public void renderReady(SpriteBatch batch) {
         if (assets.getReady != null) {
             float maxW = PlayScreen.V_WIDTH * 0.70f;
@@ -94,7 +86,6 @@ public class Hud {
         }
     }
 
-    /** Vẽ màn GAME OVER */
     public void renderGameOver(SpriteBatch batch, int finalScore) {
         if (assets.gameOver != null) {
             float maxW = PlayScreen.V_WIDTH * 0.80f;
@@ -126,7 +117,6 @@ public class Hud {
                             Align.center);
     }
 
-    /** Vẽ text viền với scale tạm thời */
     private void drawOutlinedWithScale(SpriteBatch batch, String text, float x, float y, float scale, int align) {
         float sx = font.getData().scaleX;
         float sy = font.getData().scaleY;
@@ -138,7 +128,6 @@ public class Hud {
         }
     }
 
-    /** Vẽ text viền đen */
     private void drawOutlined(SpriteBatch batch, String text, float x, float y, int align) {
         float s = Math.max(clampMin, outlineBase * font.getData().scaleX);
 
