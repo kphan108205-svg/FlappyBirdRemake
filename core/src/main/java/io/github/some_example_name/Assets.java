@@ -24,6 +24,7 @@ public class Assets {
     private static final String GAME_OVER_PATH = "game_over.png";
     private static final String TITlE_LOGO_PATH = "flappy_bird.png";
     private static final String PLAY_BTN_PATH = "btn_play.png";
+    private static final String SCORE_PANEL_PATH = "score_panel.png";
 
     private static final String FLAP_SFX = "sfx/flap.wav";
     private static final String SCORE_SFX = "sfx/score.wav";
@@ -36,6 +37,7 @@ public class Assets {
     public Texture pipeUp, pipeDown;
     public Texture getReady, gameOver;
     public Texture titleLogo, btnPlay;
+    public Texture scorePanel;
     public Texture white1x1;
 
     public Sound sFlap, sScore, sHit;
@@ -59,6 +61,13 @@ public class Assets {
             getReady.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         } else {
             Gdx.app.log("Assets", "Not found: " + READY_PATH);
+        }
+
+        if (Gdx.files.internal(SCORE_PANEL_PATH).exists()) {
+            scorePanel = new Texture(SCORE_PANEL_PATH);
+            scorePanel.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        } else {
+            Gdx.app.log("Assets", "Not found: " + SCORE_PANEL_PATH);
         }
 
         if (Gdx.files.internal(GAME_OVER_PATH).exists()) {
@@ -218,6 +227,7 @@ public class Assets {
         if(gameOver != null) { gameOver.dispose(); gameOver = null; }
         if (btnPlay != null) { btnPlay.dispose(); btnPlay = null; }
         if (titleLogo != null) { titleLogo.dispose(); titleLogo = null; }
+        if (scorePanel != null) { scorePanel.dispose(); titleLogo = null; }
 
         // sounds
         if (sFlap != null) { sFlap.dispose(); sFlap = null; }

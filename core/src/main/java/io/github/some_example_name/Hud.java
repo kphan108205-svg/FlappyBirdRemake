@@ -94,7 +94,7 @@ public class Hud {
             float h = assets.gameOver.getHeight() * scale;
 
             float x = (PlayScreen.V_WIDTH - w) * 0.5f;
-            float y = PlayScreen.V_HEIGHT * 0.64f - h * 0.5f;
+            float y = PlayScreen.V_HEIGHT * 0.70f - h * 0.5f;
 
             batch.draw(assets.gameOver, x, y, w, h);
         } else {
@@ -109,12 +109,44 @@ public class Hud {
             font.setColor(saved);
         }
         
-        drawOutlinedWithScale(batch,
-                            "SCORE: " + finalScore + "  |  BEST: " + bestScore,
-                            PlayScreen.V_WIDTH * 0.5f,
-                            PlayScreen.V_HEIGHT * 0.54f,
-                            0.5f,
-                            Align.center);
+        if (assets.scorePanel != null) {
+            float maxW = PlayScreen.V_WIDTH * 0.70f;
+            float scale = Math.min(1f, maxW / assets.scorePanel.getWidth());
+            float panelW = assets.scorePanel.getWidth() * scale;
+            float panelH = assets.scorePanel.getHeight() * scale;
+
+            float panelX = (PlayScreen.V_WIDTH - panelW) * 0.5f;
+            float panelY = PlayScreen.V_HEIGHT * 0.43f - panelH * 0.5f;
+
+            batch.draw(assets.scorePanel, panelX, panelY, panelW, panelH);
+
+            float scoreCenterX = panelX + panelW * 0.32f; 
+            float bestCenterX = panelX + panelW * 0.72f;
+            
+            float scoreCenterY = panelY + panelH * 0.60f;  
+            float bestCenterY  = panelY + panelH * 0.68f; 
+
+            drawOutlinedWithScale(batch,
+                    String.valueOf(finalScore),
+                    scoreCenterX,
+                    scoreCenterY,
+                    1.5f,
+                    Align.center);
+
+            drawOutlinedWithScale(batch,
+                    String.valueOf(bestScore),
+                    bestCenterX,
+                    bestCenterY,
+                    1.0f,
+                    Align.center);
+        } else {
+            drawOutlinedWithScale(batch,
+                    "SCORE: " + finalScore + "  |  BEST: " + bestScore,
+                    PlayScreen.V_WIDTH * 0.5f,
+                    PlayScreen.V_HEIGHT * 0.54f,
+                    0.5f,
+                    Align.center);
+        }
     }
 
     private void drawOutlinedWithScale(SpriteBatch batch, String text, float x, float y, float scale, int align) {

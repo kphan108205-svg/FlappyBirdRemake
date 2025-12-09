@@ -148,7 +148,6 @@ public class PlayScreen implements Screen {
     public void render(float delta) {
         handleInput();
 
-        // ================== UPDATE LOGIC ==================
         if (gsm.isState(GameStateManager.State.PLAYING)) {
 
             int scoreNowForDiff = getCurrentScore();
@@ -216,7 +215,6 @@ public class PlayScreen implements Screen {
         // Animation frame chim
         bird.animTime += delta;
 
-        // ================== RENDER ==================
         Gdx.gl.glClearColor(0.07f, 0.50f, 0.55f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
         camera.update();
@@ -254,7 +252,6 @@ public class PlayScreen implements Screen {
             batch.setColor(1, 1, 1, 1);
         }
 
-        // ============ START SCREEN ============
         if (gsm.isState(GameStateManager.State.START)) {
             if (assets.ground != null)
                 batch.draw(assets.ground, 0, 0, V_WIDTH, groundY);
@@ -308,9 +305,11 @@ public class PlayScreen implements Screen {
 
         // HUD
         if (hud != null) {
-            hud.renderScoreOutlined(batch);
             if (gsm.isState(GameStateManager.State.READY)) {
                 hud.renderReady(batch);
+                hud.renderScoreOutlined(batch);
+            } else if (gsm.isState(GameStateManager.State.PLAYING)) {
+                hud.renderScoreOutlined(batch);
             } else if (gsm.isState(GameStateManager.State.GAME_OVER)) {
                 hud.renderGameOver(batch, score);
             }
