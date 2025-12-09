@@ -52,13 +52,17 @@ public class DifficultyManager {
         if (challenge != Challenge.NONE) return;
         if (cooldownTimer > 0f) return;
         if (score < nextChallengeAt) return;
+
         int pick = MathUtils.random(1,4);
+
         challenge = Challenge.values()[pick];
         challengeTimer = challengeDuration;
-        challengeSpeedBonus = 0f; challengeGapPenalty = 0f; gravityOscAmp = 0f;
+        challengeSpeedBonus = 0f; 
+        challengeGapPenalty = 0f; 
+        gravityOscAmp = 0f;
         switch(challenge) {
             case NONE: break;
-            case WIND: gravityOscAmp = 350f; break;
+            case WIND: gravityOscAmp = 1000f; break;
             case SMALL_GAP: challengeGapPenalty = -70f; break;
             case QUICK: challengeSpeedBonus = 100f; break;
             case DARK: break;
@@ -71,10 +75,13 @@ public class DifficultyManager {
             if (cooldownTimer > 0f) cooldownTimer -= delta;
             return;
         }
+
         challengeTimer -= delta;
+
         if (challenge == Challenge.WIND) {
             windT += delta;
         }
+
         if (challengeTimer <= 0f) {
             challenge = Challenge.NONE;
             challengeSpeedBonus = 0f; challengeGapPenalty = 0f; gravityOscAmp = 0f;
@@ -85,6 +92,7 @@ public class DifficultyManager {
     public float getGravityOscAmp() { return gravityOscAmp; }
     public float getEffectiveSpeed() { return Math.min(440f, baselineSpeed + challengeSpeedBonus); }
     public float getEffectiveGap() { return Math.max(150f, baselineGap + challengeGapPenalty); }
+
     public Challenge getCurrentChallenge() { return challenge; }
 
     public float getWindT() { return windT; }
@@ -92,6 +100,7 @@ public class DifficultyManager {
     public void reset() {
         phase = Phase.P0;
         applyBaselineForPhase(phase);
+
         challenge = Challenge.NONE;
         challengeTimer = 0f;
         cooldownTimer = 0f;
@@ -100,5 +109,37 @@ public class DifficultyManager {
         challengeGapPenalty = 0f;
         gravityOscAmp = 0f;
         windT = 0f;
+    }
+
+    public void debugForceChallenge(Challenge c) {
+        challenge = c;
+        challengeTimer = challengeDuration;
+        cooldownTimer = 0f;
+        challengeSpeedBonus = 0f;
+        challengeGapPenalty = 0f;
+        gravityOscAmp = 0f;
+        windT = 0f;
+
+        switch (c) {
+            case NONE:
+                challengeTimer = 0f;
+                challenge = Challenge.NONE;
+                break;
+
+            case WIND:
+                gravityOscAmp = 350f;
+                break;
+
+            case SMALL_GAP:
+                challengeGapPenalty = -70f;
+                break;
+
+            case QUICK:
+                challengeSpeedBonus = 100f;
+                break;
+
+            case DARK:
+                break;
+        }
     }
 }

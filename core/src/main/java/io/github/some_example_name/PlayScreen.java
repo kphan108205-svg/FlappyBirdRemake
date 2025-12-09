@@ -447,6 +447,23 @@ public class PlayScreen implements Screen {
                 }
                 break;
         }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) {
+            difficulty.debugForceChallenge(DifficultyManager.Challenge.WIND);
+            Gdx.app.log("DEBUG", "Force challenge: WIND");
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)) {
+            difficulty.debugForceChallenge(DifficultyManager.Challenge.SMALL_GAP);
+            Gdx.app.log("DEBUG", "Force challenge: SMALL_GAP");
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_3)) {
+            difficulty.debugForceChallenge(DifficultyManager.Challenge.QUICK);
+            Gdx.app.log("DEBUG", "Force challenge: QUICK");
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_4)) {
+            difficulty.debugForceChallenge(DifficultyManager.Challenge.DARK);
+            Gdx.app.log("DEBUG", "Force challenge: DARK");
+        }
     }
 
     private void scoreWhenPassed() {
