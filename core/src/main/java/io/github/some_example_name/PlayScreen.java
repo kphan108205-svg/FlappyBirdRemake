@@ -78,21 +78,17 @@ public class PlayScreen implements Screen {
     public PlayScreen(MainGame game) {
         this.game = game;
 
-        // Camera + viewport
         camera = new OrthographicCamera();
         viewport = new FitViewport(V_WIDTH, V_HEIGHT, camera);
         viewport.apply(true);
         camera.position.set(V_WIDTH / 2f, V_HEIGHT / 2f, 0);
 
-        // Batch + assets
         batch   = new SpriteBatch();
         assets  = new Assets();
         assets.load();
 
-        // HUD
         hud = new Hud(assets);
 
-        // Background init (day / night random)
         Texture initCurrentBg;
         Texture initNextBg;
         if (assets.bgDay != null && assets.bgNight != null) {
@@ -109,7 +105,6 @@ public class PlayScreen implements Screen {
         }
         backgroundMgr = new BackgroundManager(initCurrentBg, initNextBg, V_WIDTH);
 
-        // Bird size theo frame đầu tiên
         float initBirdW = 34f, initBirdH = 24f;
         if (assets.birdFrames != null && assets.birdFrames.length > 0) {
             TextureRegion fr = assets.birdFrames[0];
@@ -117,15 +112,12 @@ public class PlayScreen implements Screen {
             initBirdH = fr.getRegionHeight();
         }
 
-        // Ground
         groundMgr = new GroundManager(V_WIDTH, groundY);
 
-        // Bird
         bird = new BirdManager(assets, V_WIDTH * 0.5f, V_HEIGHT * 0.5f, initBirdW, initBirdH);
         readyBaseX = 220f;
         readyBaseY = V_HEIGHT * 0.56f;
 
-        // Pipes
         pipeManager = new PipeManager(
                 4,
                 1100f,
@@ -137,15 +129,12 @@ public class PlayScreen implements Screen {
         );
         pipeManager.setPaused(true);
 
-        // Game state manager: bắt đầu ở START
         gsm = new GameStateManager(GameStateManager.State.START);
 
-        // Difficulty
         difficulty = new DifficultyManager();
         difficulty.reset();
         syncPipeParams();
 
-        // Nút Play
         if (assets.btnPlay != null) {
             btnW = assets.btnPlay.getWidth();
             btnH = assets.btnPlay.getHeight();
@@ -169,7 +158,6 @@ public class PlayScreen implements Screen {
             difficulty.update(delta);
             syncPipeParams();
 
-            // Gravity + challenge WIND
             float gNow = gravity;
             if (difficulty.getCurrentChallenge() == DifficultyManager.Challenge.WIND &&
                 difficulty.getGravityOscAmp() > 0f) {
@@ -177,7 +165,6 @@ public class PlayScreen implements Screen {
             }
             bird.update(delta, gNow);
 
-            // Va chạm đất
             if (bird.bottomY() < groundY) {
                 bird.y = groundY + bird.radius;
 
@@ -191,13 +178,11 @@ public class PlayScreen implements Screen {
                 if (assets.sHit != null) assets.sHit.play();
             }
 
-            // Chạm trần
             if (bird.topY() > V_HEIGHT) {
                 bird.y = V_HEIGHT - bird.radius;
                 if (bird.velocityY > 0f) bird.velocityY = 0f;
             }
 
-            // Pipes + background + ground
             pipeManager.update(delta);
 
             int scoreNow = getCurrentScore();
@@ -208,7 +193,6 @@ public class PlayScreen implements Screen {
             float s = getPipeSpeed();
             groundMgr.update(s, delta);
 
-            // Score & va chạm pipes
             scoreWhenPassed();
             checkCollision();
 
@@ -267,7 +251,6 @@ public class PlayScreen implements Screen {
             gameOverPanelTime += delta;
         }
 
-        // Animation frame chim
         bird.animTime += delta;
 
         Gdx.gl.glClearColor(0.07f, 0.50f, 0.55f, 1f);
@@ -286,7 +269,6 @@ public class PlayScreen implements Screen {
         float groundX1    = groundMgr.getX1();
         float groundX2    = groundMgr.getX2();
 
-        // Background
         batch.setColor(1, 1, 1, 1);
         if (currentBg != null) {
             if (bgTileable) {
@@ -313,7 +295,6 @@ public class PlayScreen implements Screen {
                 batch.draw(assets.ground, groundX2, 0f, V_WIDTH, groundY);
             }
 
-            // Logo
             if (assets.titleLogo != null) {
                 float maxW = V_WIDTH * 0.70f;
                 float w = assets.titleLogo.getWidth();
@@ -326,7 +307,6 @@ public class PlayScreen implements Screen {
                 batch.draw(assets.titleLogo, x, y, w, h);
             }
 
-            // Bird
             TextureRegion current = (assets.birdAnim != null)
                     ? assets.birdAnim.getKeyFrame(bird.animTime, true)
                     : null;
@@ -337,7 +317,6 @@ public class PlayScreen implements Screen {
                 batch.draw(current, drawX, drawY, bw / 2f, bh / 2f, bw, bh, 1f, 1f, bird.birdAngle);
             }
 
-            // Nút Play
             if (assets.btnPlay != null)
                 batch.draw(assets.btnPlay, btnX, btnY, btnW, btnH);
 
@@ -345,7 +324,6 @@ public class PlayScreen implements Screen {
             return;
         }
 
-        // Ground
         if (assets.ground != null) {
             if (!gsm.isState(GameStateManager.State.GAME_OVER)) {
                 batch.draw(assets.ground, groundX1, 0f, V_WIDTH, groundY);
@@ -355,11 +333,9 @@ public class PlayScreen implements Screen {
             }
         }
 
-        // Pipes + Bird
         drawPipes();
         drawBird();
 
-        // HUD
         if (hud != null) {
             if (gsm.isState(GameStateManager.State.READY)) {
                 hud.renderReady(batch);
@@ -372,7 +348,6 @@ public class PlayScreen implements Screen {
             }
         }
 
-        // DARK challenge overlay
         if (gsm.isState(GameStateManager.State.PLAYING) &&
             difficulty.getCurrentChallenge() == DifficultyManager.Challenge.DARK &&
             assets.white1x1 != null) {
@@ -587,7 +562,6 @@ public class PlayScreen implements Screen {
 
             float capBase = Math.max(1f, Math.round(assets.getCapHeightForWidth(p.width)));
 
-            // bottom pipe
             float bottomCapH  = Math.min(capBase, p.bottomRect.height);
             float bottomBodyH = Math.max(0f, p.bottomRect.height - bottomCapH);
 
@@ -599,7 +573,6 @@ public class PlayScreen implements Screen {
             batch.draw(assets.pipeCapUp, p.bottomRect.x, bottomCapY,
                        p.bottomRect.width, bottomCapH);
 
-            // top pipe
             float topCapH  = Math.min(capBase, p.topRect.height);
             float topBodyH = Math.max(0f, p.topRect.height - topCapH);
 
@@ -628,7 +601,6 @@ public class PlayScreen implements Screen {
         return (hud != null) ? hud.getScore() : 0;
     }
 
-    // phase/gap/speed handled by DifficultyManager
     private void syncPipeParams() {
         float gap   = Math.max(MIN_GAP, difficulty.getEffectiveGap());
         float speed = Math.min(MAX_SPEED, difficulty.getEffectiveSpeed());

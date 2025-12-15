@@ -9,7 +9,7 @@ public class Lwjgl3Launcher {
     public static void main(String[] args) {
         // Tạo cấu hình cửa sổ
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
-        config.setTitle("Flappy Bird — LibGDX");
+        config.setTitle("Flappy Bird");
         config.setWindowedMode(980, 730); // Khớp với khung ảo để nhìn "1:1"
         config.useVsync(true);             // Đồng bộ khung hình với màn hình (mượt)
         config.setForegroundFPS(60);       // Đặt FPS mục tiêu (không bắt buộc chính xác)
