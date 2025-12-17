@@ -9,9 +9,9 @@ public class BackgroundManager {
     public float x1 = 0f, x2;
     public boolean fading = false;
     public float fadeT = 0f;
-    public float fadeDuration = 1.5f;
+    public float fadeDuration = 1.5f;       // Thời gian quá trình chuyển đổi nền xảy ra
     private final float viewportWidth;
-    private final int FADE_STEP = 15;
+    private final int FADE_STEP = 15;       // Khoảng điểm số giữa các lần chuyển nền
     private int nextFadeScore = FADE_STEP;
 
     public BackgroundManager(Texture initial, Texture alt, float viewportWidth) {

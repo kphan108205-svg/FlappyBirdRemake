@@ -13,10 +13,10 @@ public class DifficultyManager {
     private float baselineGap = 240f;
 
     private float challengeTimer = 0f;
-    private float challengeDuration = 8f;
-    private float cooldownTimer = 0f;
-    private float challengeCooldown = 12f;
-    private int nextChallengeAt = 15;
+    private float challengeDuration = 8f;   // Thời gian thử thách diễn ra
+    private float cooldownTimer = 0f;       
+    private float challengeCooldown = 12f;  // Thời gian hồi sau thử thách
+    private int nextChallengeAt = 15;       // Điểm số thử thách bắt đầu xuất hiện
 
     private float gravityOscAmp = 0f;
     private float challengeSpeedBonus = 0f;
@@ -38,6 +38,7 @@ public class DifficultyManager {
         return Phase.P0;
     }
 
+    // Tốc độ và khoảng cách ống cơ bản theo từng phasephase
     private void applyBaselineForPhase(Phase ph) {
         switch(ph) {
             case P0: baselineSpeed = 240f; baselineGap = 240f; break;
@@ -60,12 +61,22 @@ public class DifficultyManager {
         challengeSpeedBonus = 0f; 
         challengeGapPenalty = 0f; 
         gravityOscAmp = 0f;
+        windT = 0f;
+
         switch(challenge) {
-            case NONE: break;
-            case WIND: gravityOscAmp = 1000f; break;
-            case SMALL_GAP: challengeGapPenalty = -70f; break;
-            case QUICK: challengeSpeedBonus = 100f; break;
-            case DARK: break;
+            case NONE: 
+                    break;
+            case WIND: 
+                    gravityOscAmp = 600f; 
+                    break;
+            case SMALL_GAP: 
+                    challengeGapPenalty = -70f; 
+                    break;
+            case QUICK: 
+                    challengeSpeedBonus = 100f; 
+                    break;
+            case DARK: 
+                    break;
         }
         nextChallengeAt += 15;
     }
@@ -111,6 +122,7 @@ public class DifficultyManager {
         windT = 0f;
     }
 
+    // Debug: Ép buộc thử thách kích hoạt
     public void debugForceChallenge(Challenge c) {
         challenge = c;
         challengeTimer = challengeDuration;
@@ -122,24 +134,20 @@ public class DifficultyManager {
 
         switch (c) {
             case NONE:
-                challengeTimer = 0f;
-                challenge = Challenge.NONE;
-                break;
-
+                    challengeTimer = 0f;
+                    challenge = Challenge.NONE;
+                    break;
             case WIND:
-                gravityOscAmp = 350f;
-                break;
-
+                    gravityOscAmp = 600f;
+                    break;
             case SMALL_GAP:
-                challengeGapPenalty = -70f;
-                break;
-
+                    challengeGapPenalty = -70f;
+                    break;
             case QUICK:
-                challengeSpeedBonus = 100f;
-                break;
-
+                    challengeSpeedBonus = 100f;
+                    break;
             case DARK:
-                break;
+                    break;
         }
     }
 }

@@ -30,7 +30,7 @@ public class PlayScreen implements Screen {
     private Hud hud;
 
     private BirdManager bird;
-    private final float gravity = -1400f;
+    private final float gravity = -1400f;       // Trọng lực áp dụng lên chim
 
     private static final boolean HARDER_COLLISION = true;
 
@@ -72,8 +72,8 @@ public class PlayScreen implements Screen {
 
     private DifficultyManager difficulty;
 
-    private static final float MIN_GAP   = 150f;
-    private static final float MAX_SPEED = 420f;
+    private static final float MIN_GAP   = 150f;        // Khe hở nhỏ nhất có thể có giữa 2 ống
+    private static final float MAX_SPEED = 420f;        // Tốc độ di chuyển tối đa của ống
 
     public PlayScreen(MainGame game) {
         this.game = game;
@@ -118,6 +118,7 @@ public class PlayScreen implements Screen {
         readyBaseX = 220f;
         readyBaseY = V_HEIGHT * 0.56f;
 
+        // Khởi tạo quản lý ống với các tham số ban đầu
         pipeManager = new PipeManager(
                 4,
                 1100f,

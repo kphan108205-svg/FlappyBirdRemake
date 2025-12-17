@@ -13,11 +13,11 @@ public class BirdManager {
     public float velocityY = 0f;
     public float birdAngle = 0f;
 
-    private final float jumpImpulse = 380f;
-    private final float MIN_V = -900f, MAX_V = 550f;
-    private final float MAX_TILT_UP = 25f;
-    private final float MAX_TILT_DOWN = -60f;
-    private final float TILT_LERP = 6f;
+    private final float jumpImpulse = 380f;     // Lực đẩy khi chim bay
+    private final float MIN_V = -900f, MAX_V = 550f; // Giới hạn vận tốc chim
+    private final float MAX_TILT_UP = 25f;      // Góc nghiêng tối đa khi chim bay lên
+    private final float MAX_TILT_DOWN = -60f;   // Góc nghiêng tối đa khi chim rơi xuống
+    private final float TILT_LERP = 6f;         // Tốc độ điều chỉnh góc nghiêng chim khi di chuyển (càng lớn càng nhanh)
 
     public float animTime = 0f;
 
